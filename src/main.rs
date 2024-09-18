@@ -3,26 +3,6 @@ mod cube;
 mod algorithm;
 use crate::cube::*;
 
-fn t_perm(c: &mut Cube) {
-    c.r();
-    c.u();
-    c.r_prime();
-    c.u_prime();
-
-    c.r_prime();
-    c.f();
-    c.r2();
-    c.u_prime();
-
-    c.r_prime();
-    c.u_prime();
-
-    c.r();
-    c.u();
-    c.r_prime();
-    c.f_prime();
-}
-
 fn main() {
     let mut c = Cube::new();
     println!("Hello, world!");

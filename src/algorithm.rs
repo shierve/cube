@@ -1,6 +1,6 @@
 
 
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, PartialEq)]
 pub enum MoveBase {
     U, D, F, B, R, L, // Face moves
     M, E, S, // Slice moves
@@ -8,7 +8,7 @@ pub enum MoveBase {
     X, Y, Z, // Cube rotations
 }
 
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, PartialEq)]
 pub enum MoveSuffix {
     None,
     Prime,
@@ -43,9 +43,9 @@ impl Move {
             MoveBase::Bw => "Bw",
             MoveBase::Rw => "Rw",
             MoveBase::Lw => "Lw",
-            MoveBase::X => "X",
-            MoveBase::Y => "Y",
-            MoveBase::Z => "Z",
+            MoveBase::X => "x",
+            MoveBase::Y => "y",
+            MoveBase::Z => "z",
         };
         let suffix_str = match self.suffix {
             MoveSuffix::None => "",
@@ -140,6 +140,9 @@ impl Algorithm {
             s.push_str(&m.to_string());
             s.push(' ');
         }
+        if s.len() > 0 {
+            s.pop();
+        }
         return s;
     }
 
@@ -151,4 +154,77 @@ impl Algorithm {
         return Algorithm { moves };
     }
 
+}
+
+#[cfg(test)] // This module is only included when running tests
+mod tests {
+    use super::*; // Bring the Cube and related types into scope for testing
+
+    #[test]
+    fn test_from_string() {
+        let alg = Algorithm::from_string("x R L U F' B2 D2 y2 z' S M2 E' Fw Bw' r2' l'");
+        assert_eq!(alg.moves.len(), 16);
+        assert_eq!(alg.moves[0].base, MoveBase::X);
+        assert_eq!(alg.moves[0].suffix, MoveSuffix::None);
+        assert_eq!(alg.moves[1].base, MoveBase::R);
+        assert_eq!(alg.moves[1].suffix, MoveSuffix::None);
+        assert_eq!(alg.moves[2].base, MoveBase::L);
+        assert_eq!(alg.moves[2].suffix, MoveSuffix::None);
+        assert_eq!(alg.moves[3].base, MoveBase::U);
+        assert_eq!(alg.moves[3].suffix, MoveSuffix::None);
+        assert_eq!(alg.moves[4].base, MoveBase::F);
+        assert_eq!(alg.moves[4].suffix, MoveSuffix::Prime);
+        assert_eq!(alg.moves[5].base, MoveBase::B);
+        assert_eq!(alg.moves[5].suffix, MoveSuffix::Double);
+        assert_eq!(alg.moves[6].base, MoveBase::D);
+        assert_eq!(alg.moves[6].suffix, MoveSuffix::Double);
+        assert_eq!(alg.moves[7].base, MoveBase::Y);
+        assert_eq!(alg.moves[7].suffix, MoveSuffix::Double);
+        assert_eq!(alg.moves[8].base, MoveBase::Z);
+        assert_eq!(alg.moves[8].suffix, MoveSuffix::Prime);
+        assert_eq!(alg.moves[9].base, MoveBase::S);
+        assert_eq!(alg.moves[9].suffix, MoveSuffix::None);
+        assert_eq!(alg.moves[10].base, MoveBase::M);
+        assert_eq!(alg.moves[10].suffix, MoveSuffix::Double);
+        assert_eq!(alg.moves[11].base, MoveBase::E);
+        assert_eq!(alg.moves[11].suffix, MoveSuffix::Prime);
+        assert_eq!(alg.moves[12].base, MoveBase::Fw);
+        assert_eq!(alg.moves[12].suffix, MoveSuffix::None);
+        assert_eq!(alg.moves[13].base, MoveBase::Bw);
+        assert_eq!(alg.moves[13].suffix, MoveSuffix::Prime);
+        assert_eq!(alg.moves[14].base, MoveBase::Rw);
+        assert_eq!(alg.moves[14].suffix, MoveSuffix::Double);
+        assert_eq!(alg.moves[15].base, MoveBase::Lw);
+        assert_eq!(alg.moves[15].suffix, MoveSuffix::Prime);
+
+        let alg = Algorithm::from_string("R2' (M Rw2' r2') u2 R' Uw' (Dw' f2')");
+        assert_eq!(alg.moves.len(), 9);
+        assert_eq!(alg.moves[0].base, MoveBase::R);
+        assert_eq!(alg.moves[0].suffix, MoveSuffix::Double);
+        assert_eq!(alg.moves[2].base, MoveBase::Rw);
+        assert_eq!(alg.moves[2].suffix, MoveSuffix::Double);
+        assert_eq!(alg.moves[3].base, MoveBase::Rw);
+        assert_eq!(alg.moves[3].suffix, MoveSuffix::Double);
+        assert_eq!(alg.moves[4].base, MoveBase::Uw);
+        assert_eq!(alg.moves[4].suffix, MoveSuffix::Double);
+        assert_eq!(alg.moves[6].base, MoveBase::Uw);
+        assert_eq!(alg.moves[6].suffix, MoveSuffix::Prime);
+        assert_eq!(alg.moves[8].base, MoveBase::Fw);
+        assert_eq!(alg.moves[8].suffix, MoveSuffix::Double);
+    }
+
+    #[test]
+    fn test_to_string() {
+        let alg = Algorithm::from_string("x R L U F' B2 D2 y2 z' S M2 E' Fw Bw' r2' l'");
+        assert_eq!(alg.to_string(), "x R L U F' B2 D2 y2 z' S M2 E' Fw Bw' Rw2 Lw'");
+        let alg = Algorithm::from_string("R2' (M Rw2' r2') u2 R' Uw' (Dw' f2')");
+        assert_eq!(alg.to_string(), "R2 M Rw2 Rw2 Uw2 R' Uw' Dw' Fw2");
+    }
+
+    #[test]
+    fn test_reverse() {
+        let alg = Algorithm::from_string("x R L U F' B2 D2 y2 z' S M2 E' Fw Bw' r2' l'");
+        let alg_rev = alg.reverse();
+        assert_eq!(alg_rev.to_string(), "Lw Rw2 Bw Fw' E M2 S' z y2 D2 B2 F U' L' R' x'");
+    }
 }
