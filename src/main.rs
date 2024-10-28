@@ -1,6 +1,7 @@
 mod utils;
 mod cube;
 mod algorithm;
+mod solvers;
 use crate::cube::*;
 
 fn main() {

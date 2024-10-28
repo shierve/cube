@@ -34,9 +34,9 @@ impl Face {
 
 #[derive(Debug, Copy, Clone)]
 pub enum Edge {
-    UF, UB, UR, UL,
-    DF, DB, DR, DL,
-    FR, FL, BR, BL,
+    UR, UF, UL, UB,
+    DR, DF, DL, DB,
+    FR, FL, BL, BR,
 }
 
 impl Edge {
@@ -46,58 +46,58 @@ impl Edge {
 
     pub fn from_index(i: usize) -> Edge {
         match i {
-            0 => Edge::UF,
-            1 => Edge::UB,
-            2 => Edge::UR,
-            3 => Edge::UL,
-            4 => Edge::DF,
-            5 => Edge::DB,
-            6 => Edge::DR,
-            7 => Edge::DL,
+            0 => Edge::UR,
+            1 => Edge::UF,
+            2 => Edge::UL,
+            3 => Edge::UB,
+            4 => Edge::DR,
+            5 => Edge::DF,
+            6 => Edge::DL,
+            7 => Edge::DB,
             8 => Edge::FR,
             9 => Edge::FL,
-            10 => Edge::BR,
-            11 => Edge::BL,
-            _ => Edge::UF,
+            10 => Edge::BL,
+            11 => Edge::BR,
+            _ => Edge::UR,
         }
     }
 
     pub fn iter() -> impl Iterator<Item = Edge> {
-        [Edge::UF, Edge::UB, Edge::UR, Edge::UL, Edge::DF, Edge::DB, Edge::DR, Edge::DL, Edge::FR, Edge::FL, Edge::BR, Edge::BL].iter().copied()
+        [Edge::UR, Edge::UF, Edge::UL, Edge::UB, Edge::DR, Edge::DF, Edge::DL, Edge::DB, Edge::FR, Edge::FL, Edge::BL, Edge::BR].iter().copied()
     }
 
     pub fn string(&self) -> String {
         match self {
-            Edge::UF => "UF",
-            Edge::UB => "UB",
             Edge::UR => "UR",
+            Edge::UF => "UF",
             Edge::UL => "UL",
-            Edge::DF => "DF",
-            Edge::DB => "DB",
+            Edge::UB => "UB",
             Edge::DR => "DR",
+            Edge::DF => "DF",
             Edge::DL => "DL",
+            Edge::DB => "DB",
             Edge::FR => "FR",
             Edge::FL => "FL",
-            Edge::BR => "BR",
             Edge::BL => "BL",
+            Edge::BR => "BR",
         }.to_string()
     }
 
     pub fn faces(&self) -> [Face; 2] {
         match self {
             // First face is the face shown on U/D or F/B when oriented
-            Edge::UF => [Face::U, Face::F],
-            Edge::UB => [Face::U, Face::B],
             Edge::UR => [Face::U, Face::R],
+            Edge::UF => [Face::U, Face::F],
             Edge::UL => [Face::U, Face::L],
-            Edge::DF => [Face::D, Face::F],
-            Edge::DB => [Face::D, Face::B],
+            Edge::UB => [Face::U, Face::B],
             Edge::DR => [Face::D, Face::R],
+            Edge::DF => [Face::D, Face::F],
             Edge::DL => [Face::D, Face::L],
+            Edge::DB => [Face::D, Face::B],
             Edge::FR => [Face::F, Face::R],
             Edge::FL => [Face::F, Face::L],
-            Edge::BR => [Face::B, Face::R],
             Edge::BL => [Face::B, Face::L],
+            Edge::BR => [Face::B, Face::R],
         }
     }
 
@@ -110,18 +110,18 @@ impl Edge {
             f2 = temp;
         }
         match (f1, f2) {
-            (Face::U, Face::F) => Edge::UF,
-            (Face::U, Face::B) => Edge::UB,
             (Face::U, Face::R) => Edge::UR,
+            (Face::U, Face::F) => Edge::UF,
             (Face::U, Face::L) => Edge::UL,
-            (Face::D, Face::F) => Edge::DF,
-            (Face::D, Face::B) => Edge::DB,
+            (Face::U, Face::B) => Edge::UB,
             (Face::D, Face::R) => Edge::DR,
+            (Face::D, Face::F) => Edge::DF,
             (Face::D, Face::L) => Edge::DL,
+            (Face::D, Face::B) => Edge::DB,
             (Face::F, Face::R) => Edge::FR,
             (Face::F, Face::L) => Edge::FL,
-            (Face::B, Face::R) => Edge::BR,
             (Face::B, Face::L) => Edge::BL,
+            (Face::B, Face::R) => Edge::BR,
             _ => Edge::UF,
         }
     }
@@ -129,8 +129,8 @@ impl Edge {
 
 #[derive(Debug, Copy, Clone)]
 pub enum Corner {
-    UFR, UFL, UBR, UBL,
-    DFR, DFL, DBR, DBL,
+    URF, UFL, ULB, UBR,
+    DFR, DLF, DBL, DRB,
 }
 
 impl Corner {
@@ -140,15 +140,15 @@ impl Corner {
 
     pub fn from_index(i: usize) -> Corner {
         match i {
-            0 => Corner::UFR,
+            0 => Corner::URF,
             1 => Corner::UFL,
-            2 => Corner::UBR,
-            3 => Corner::UBL,
+            2 => Corner::ULB,
+            3 => Corner::UBR,
             4 => Corner::DFR,
-            5 => Corner::DFL,
-            6 => Corner::DBR,
-            7 => Corner::DBL,
-            _ => Corner::UFR,
+            5 => Corner::DLF,
+            6 => Corner::DBL,
+            7 => Corner::DRB,
+            _ => Corner::URF,
         }
     }
 
@@ -157,30 +157,30 @@ impl Corner {
             // First face is U / D
             // Second face is the one that U / D faces in orientation 1
             // Second face is the one that U / D faces in orientation 2
-            Corner::UFR => [Face::U, Face::R, Face::F],
+            Corner::URF => [Face::U, Face::R, Face::F],
             Corner::UFL => [Face::U, Face::F, Face::L],
+            Corner::ULB => [Face::U, Face::L, Face::B],
             Corner::UBR => [Face::U, Face::B, Face::R],
-            Corner::UBL => [Face::U, Face::L, Face::B],
             Corner::DFR => [Face::D, Face::F, Face::R],
-            Corner::DFL => [Face::D, Face::L, Face::F],
-            Corner::DBR => [Face::D, Face::R, Face::B],
+            Corner::DLF => [Face::D, Face::L, Face::F],
             Corner::DBL => [Face::D, Face::B, Face::L],
+            Corner::DRB => [Face::D, Face::R, Face::B],
         }
     }
 
     pub fn iter() -> impl Iterator<Item = Corner> {
-        [Corner::UFR, Corner::UFL, Corner::UBR, Corner::UBL, Corner::DFR, Corner::DFL, Corner::DBR, Corner::DBL].iter().copied()
+        [Corner::URF, Corner::UFL, Corner::ULB, Corner::UBR, Corner::DFR, Corner::DLF, Corner::DBL, Corner::DRB].iter().copied()
     }
 
     pub fn string(&self) -> String {
         match self {
-            Corner::UFR => "UFR",
+            Corner::URF => "URF",
             Corner::UFL => "UFL",
             Corner::UBR => "UBR",
-            Corner::UBL => "UBL",
+            Corner::ULB => "ULB",
             Corner::DFR => "DFR",
-            Corner::DFL => "DFL",
-            Corner::DBR => "DBR",
+            Corner::DLF => "DLF",
+            Corner::DRB => "DRB",
             Corner::DBL => "DBL",
         }.to_string()
     }
@@ -190,13 +190,13 @@ impl Corner {
         let f = f1 == Face::F || f2 == Face::F || f3 == Face::F;
         let r = f1 == Face::R || f2 == Face::R || f3 == Face::R;
         match (u, f, r) {
-            (true, true, true) => Corner::UFR,
+            (true, true, true) => Corner::URF,
             (true, true, false) => Corner::UFL,
             (true, false, true) => Corner::UBR,
-            (true, false, false) => Corner::UBL,
+            (true, false, false) => Corner::ULB,
             (false, true, true) => Corner::DFR,
-            (false, true, false) => Corner::DFL,
-            (false, false, true) => Corner::DBR,
+            (false, true, false) => Corner::DLF,
+            (false, false, true) => Corner::DRB,
             (false, false, false) => Corner::DBL,
         }
     }
@@ -281,8 +281,8 @@ impl CornerPiece {
 
 #[derive(Debug, Copy, Clone)]
 pub struct Cube {
-    pub edges: [EdgePiece; 12], // Edge slots, in order: UF, UB, UR, UL, DF, DB, DR, DL, FR, FL, BR, BL
-    pub corners: [CornerPiece; 8], // Corner slots, in order: UFR, UFL, UBR, UBL, DFR, DFL, DBR, DBL
+    pub edges: [EdgePiece; 12], // Edge slots, in order: UR, UF, UL, UB, DR, DF, DL, DB, FR, FL, BL, BR
+    pub corners: [CornerPiece; 8], // Corner slots, in order: URF, UFL, ULB, UBR, DFR, DLF, DBL, DRB
     pub orientation: (Face, Face), // Top and Front centers
     pub color_scheme: [char; 6], // Face colors, for display, in order U, D, F, B, R, L
 }
@@ -293,28 +293,28 @@ impl Cube {
     pub fn new() -> Self {
         Cube {
             edges: [
-                EdgePiece { id: Edge::UF, oriented: true },
-                EdgePiece { id: Edge::UB, oriented: true },
                 EdgePiece { id: Edge::UR, oriented: true },
+                EdgePiece { id: Edge::UF, oriented: true },
                 EdgePiece { id: Edge::UL, oriented: true },
-                EdgePiece { id: Edge::DF, oriented: true },
-                EdgePiece { id: Edge::DB, oriented: true },
+                EdgePiece { id: Edge::UB, oriented: true },
                 EdgePiece { id: Edge::DR, oriented: true },
+                EdgePiece { id: Edge::DF, oriented: true },
                 EdgePiece { id: Edge::DL, oriented: true },
+                EdgePiece { id: Edge::DB, oriented: true },
                 EdgePiece { id: Edge::FR, oriented: true },
                 EdgePiece { id: Edge::FL, oriented: true },
-                EdgePiece { id: Edge::BR, oriented: true },
                 EdgePiece { id: Edge::BL, oriented: true },
+                EdgePiece { id: Edge::BR, oriented: true },
             ],
             corners: [
-                CornerPiece { id: Corner::UFR, orientation: 0 },
+                CornerPiece { id: Corner::URF, orientation: 0 },
                 CornerPiece { id: Corner::UFL, orientation: 0 },
+                CornerPiece { id: Corner::ULB, orientation: 0 },
                 CornerPiece { id: Corner::UBR, orientation: 0 },
-                CornerPiece { id: Corner::UBL, orientation: 0 },
                 CornerPiece { id: Corner::DFR, orientation: 0 },
-                CornerPiece { id: Corner::DFL, orientation: 0 },
-                CornerPiece { id: Corner::DBR, orientation: 0 },
+                CornerPiece { id: Corner::DLF, orientation: 0 },
                 CornerPiece { id: Corner::DBL, orientation: 0 },
+                CornerPiece { id: Corner::DRB, orientation: 0 },
             ],
             orientation: (Face::U, Face::F),
             color_scheme: Cube::STANDARD_COLOR_SCHEME,
@@ -335,9 +335,9 @@ impl Cube {
         match face {
             Face::U => match slot {
                 Either::Left(corner) => match corner {
-                    Corner::UBL => 0,
+                    Corner::ULB => 0,
                     Corner::UBR => 2,
-                    Corner::UFR => 4,
+                    Corner::URF => 4,
                     Corner::UFL => 6,
                     _ => 0,
                 },
@@ -351,9 +351,9 @@ impl Cube {
             },
             Face::L => match slot {
                 Either::Left(corner) => match corner {
-                    Corner::UBL => 0,
+                    Corner::ULB => 0,
                     Corner::UFL => 2,
-                    Corner::DFL => 4,
+                    Corner::DLF => 4,
                     Corner::DBL => 6,
                     _ => 0,
                 },
@@ -368,9 +368,9 @@ impl Cube {
             Face::F => match slot {
                 Either::Left(corner) => match corner {
                     Corner::UFL => 0,
-                    Corner::UFR => 2,
+                    Corner::URF => 2,
                     Corner::DFR => 4,
-                    Corner::DFL => 6,
+                    Corner::DLF => 6,
                     _ => 0,
                 },
                 Either::Right(edge) => match edge {
@@ -383,9 +383,9 @@ impl Cube {
             },
             Face::R => match slot {
                 Either::Left(corner) => match corner {
-                    Corner::UFR => 0,
+                    Corner::URF => 0,
                     Corner::UBR => 2,
-                    Corner::DBR => 4,
+                    Corner::DRB => 4,
                     Corner::DFR => 6,
                     _ => 0,
                 },
@@ -400,9 +400,9 @@ impl Cube {
             Face::B => match slot {
                 Either::Left(corner) => match corner {
                     Corner::UBR => 0,
-                    Corner::UBL => 2,
+                    Corner::ULB => 2,
                     Corner::DBL => 4,
-                    Corner::DBR => 6,
+                    Corner::DRB => 6,
                     _ => 0,
                 },
                 Either::Right(edge) => match edge {
@@ -415,9 +415,9 @@ impl Cube {
             },
             Face::D => match slot {
                 Either::Left(corner) => match corner {
-                    Corner::DFL => 0,
+                    Corner::DLF => 0,
                     Corner::DFR => 2,
-                    Corner::DBR => 4,
+                    Corner::DRB => 4,
                     Corner::DBL => 6,
                     _ => 0,
                 },
@@ -533,7 +533,6 @@ impl Cube {
                     MoveSuffix::None => self.u(),
                     MoveSuffix::Prime => self.u_prime(),
                     MoveSuffix::Double => self.u2(),
-                    _ => {},
                 }
             },
             Face::D => {
@@ -541,7 +540,6 @@ impl Cube {
                     MoveSuffix::None => self.d(),
                     MoveSuffix::Prime => self.d_prime(),
                     MoveSuffix::Double => self.d2(),
-                    _ => {},
                 }
             },
             Face::F => {
@@ -549,7 +547,6 @@ impl Cube {
                     MoveSuffix::None => self.f(),
                     MoveSuffix::Prime => self.f_prime(),
                     MoveSuffix::Double => self.f2(),
-                    _ => {},
                 }
             },
             Face::B => {
@@ -557,7 +554,6 @@ impl Cube {
                     MoveSuffix::None => self.b(),
                     MoveSuffix::Prime => self.b_prime(),
                     MoveSuffix::Double => self.b2(),
-                    _ => {},
                 }
             },
             Face::R => {
@@ -565,7 +561,6 @@ impl Cube {
                     MoveSuffix::None => self.r(),
                     MoveSuffix::Prime => self.r_prime(),
                     MoveSuffix::Double => self.r2(),
-                    _ => {},
                 }
             },
             Face::L => {
@@ -573,7 +568,6 @@ impl Cube {
                     MoveSuffix::None => self.l(),
                     MoveSuffix::Prime => self.l_prime(),
                     MoveSuffix::Double => self.l2(),
-                    _ => {},
                 }
             },
         }
@@ -795,7 +789,6 @@ impl Cube {
             MoveBase::L => {
                 self.turn_face(Face::L, mv.suffix);
             },
-            _ => {},
         }
     }
 
@@ -852,39 +845,39 @@ impl Cube {
         }
         let slot: Either<Corner, Edge> = match face {
             Face::U => [
-                Either::Left(Corner::UBL), Either::Right(Edge::UB),
+                Either::Left(Corner::ULB), Either::Right(Edge::UB),
                 Either::Left(Corner::UBR), Either::Right(Edge::UR),
-                Either::Left(Corner::UFR), Either::Right(Edge::UF),
+                Either::Left(Corner::URF), Either::Right(Edge::UF),
                 Either::Left(Corner::UFL), Either::Right(Edge::UL),
             ][sticker as usize],
             Face::D => [
-                Either::Left(Corner::DFL), Either::Right(Edge::DF),
+                Either::Left(Corner::DLF), Either::Right(Edge::DF),
                 Either::Left(Corner::DFR), Either::Right(Edge::DR),
-                Either::Left(Corner::DBR), Either::Right(Edge::DB),
+                Either::Left(Corner::DRB), Either::Right(Edge::DB),
                 Either::Left(Corner::DBL), Either::Right(Edge::DL),
             ][sticker as usize],
             Face::F => [
                 Either::Left(Corner::UFL), Either::Right(Edge::UF),
-                Either::Left(Corner::UFR), Either::Right(Edge::FR),
+                Either::Left(Corner::URF), Either::Right(Edge::FR),
                 Either::Left(Corner::DFR), Either::Right(Edge::DF),
-                Either::Left(Corner::DFL), Either::Right(Edge::FL),
+                Either::Left(Corner::DLF), Either::Right(Edge::FL),
             ][sticker as usize],
             Face::B => [
                 Either::Left(Corner::UBR), Either::Right(Edge::UB),
-                Either::Left(Corner::UBL), Either::Right(Edge::BL),
+                Either::Left(Corner::ULB), Either::Right(Edge::BL),
                 Either::Left(Corner::DBL), Either::Right(Edge::DB),
-                Either::Left(Corner::DBR), Either::Right(Edge::BR),
+                Either::Left(Corner::DRB), Either::Right(Edge::BR),
             ][sticker as usize],
             Face::R => [
-                Either::Left(Corner::UFR), Either::Right(Edge::UR),
+                Either::Left(Corner::URF), Either::Right(Edge::UR),
                 Either::Left(Corner::UBR), Either::Right(Edge::BR),
-                Either::Left(Corner::DBR), Either::Right(Edge::DR),
+                Either::Left(Corner::DRB), Either::Right(Edge::DR),
                 Either::Left(Corner::DFR), Either::Right(Edge::FR),
             ][sticker as usize],
             Face::L => [
-                Either::Left(Corner::UBL), Either::Right(Edge::UL),
+                Either::Left(Corner::ULB), Either::Right(Edge::UL),
                 Either::Left(Corner::UFL), Either::Right(Edge::FL),
-                Either::Left(Corner::DFL), Either::Right(Edge::DL),
+                Either::Left(Corner::DLF), Either::Right(Edge::DL),
                 Either::Left(Corner::DBL), Either::Right(Edge::BL),
             ][sticker as usize],
         };
@@ -1067,7 +1060,6 @@ impl Cube {
                 Face::L => Face::U,
                 _ => Face::U,
             },
-            _ => Face::U,
         }
     }
 
@@ -1262,19 +1254,19 @@ impl Cube {
         // Edges
         self.swap_4_edges(Edge::UF, Edge::UL, Edge::UB, Edge::UR);
         // Corners
-        self.swap_4_corners(Corner::UFL, Corner::UBL, Corner::UBR, Corner::UFR);
+        self.swap_4_corners(Corner::UFL, Corner::ULB, Corner::UBR, Corner::URF);
     }
     pub fn u_prime(&mut self) {
         // Edges
         self.swap_4_edges(Edge::UR, Edge::UB, Edge::UL, Edge::UF);
         // Corners
-        self.swap_4_corners(Corner::UFR, Corner::UBR, Corner::UBL, Corner::UFL);
+        self.swap_4_corners(Corner::URF, Corner::UBR, Corner::ULB, Corner::UFL);
     }
     pub fn u2(&mut self) {
         // Edges
         self.swap_4_edges_180(Edge::UF, Edge::UL, Edge::UB, Edge::UR);
         // Corners
-        self.swap_4_corners_180(Corner::UFL, Corner::UBL, Corner::UBR, Corner::UFR);
+        self.swap_4_corners_180(Corner::UFL, Corner::ULB, Corner::UBR, Corner::URF);
     }
 
     // D
@@ -1282,19 +1274,19 @@ impl Cube {
         // Edges
         self.swap_4_edges(Edge::DB, Edge::DL, Edge::DF, Edge::DR);
         // Corners
-        self.swap_4_corners(Corner::DBL, Corner::DFL, Corner::DFR, Corner::DBR);
+        self.swap_4_corners(Corner::DBL, Corner::DLF, Corner::DFR, Corner::DRB);
     }
     pub fn d_prime(&mut self) {
         // Edges
         self.swap_4_edges(Edge::DR, Edge::DF, Edge::DL, Edge::DB);
         // Corners
-        self.swap_4_corners(Corner::DBR, Corner::DFR, Corner::DFL, Corner::DBL);
+        self.swap_4_corners(Corner::DRB, Corner::DFR, Corner::DLF, Corner::DBL);
     }
     pub fn d2(&mut self) {
         // Edges
         self.swap_4_edges_180(Edge::DB, Edge::DL, Edge::DF, Edge::DR);
         // Corners
-        self.swap_4_corners_180(Corner::DBL, Corner::DFL, Corner::DFR, Corner::DBR);
+        self.swap_4_corners_180(Corner::DBL, Corner::DLF, Corner::DFR, Corner::DRB);
     }
 
     // F
@@ -1303,22 +1295,22 @@ impl Cube {
         self.swap_4_edges(Edge::UF, Edge::FR, Edge::DF, Edge::FL);
         self.swap_edge_orientations(Edge::UF, Edge::FR, Edge::DF, Edge::FL);
         // Corners
-        self.swap_4_corners(Corner::UFR, Corner::DFR, Corner::DFL, Corner::UFL);
-        self.swap_corner_orientations(Corner::UFL, Corner::UFR, Corner::DFR, Corner::DFL);
+        self.swap_4_corners(Corner::URF, Corner::DFR, Corner::DLF, Corner::UFL);
+        self.swap_corner_orientations(Corner::UFL, Corner::URF, Corner::DFR, Corner::DLF);
     }
     pub fn f_prime(&mut self) {
         // Edges
         self.swap_4_edges(Edge::FL, Edge::DF, Edge::FR, Edge::UF);
         self.swap_edge_orientations(Edge::UF, Edge::FR, Edge::DF, Edge::FL);
         // Corners
-        self.swap_4_corners(Corner::UFL, Corner::DFL, Corner::DFR, Corner::UFR);
-        self.swap_corner_orientations(Corner::UFL, Corner::UFR, Corner::DFR, Corner::DFL);
+        self.swap_4_corners(Corner::UFL, Corner::DLF, Corner::DFR, Corner::URF);
+        self.swap_corner_orientations(Corner::UFL, Corner::URF, Corner::DFR, Corner::DLF);
     }
     pub fn f2(&mut self) {
         // Edges
         self.swap_4_edges_180(Edge::UF, Edge::FR, Edge::DF, Edge::FL);
         // Corners
-        self.swap_4_corners_180(Corner::UFR, Corner::DFR, Corner::DFL, Corner::UFL);
+        self.swap_4_corners_180(Corner::URF, Corner::DFR, Corner::DLF, Corner::UFL);
     }
 
     // B
@@ -1327,23 +1319,23 @@ impl Cube {
         self.swap_4_edges(Edge::UB, Edge::BL, Edge::DB, Edge::BR);
         self.swap_edge_orientations(Edge::UB, Edge::BL, Edge::DB, Edge::BR);
         // Corners
-        self.swap_4_corners(Corner::UBL, Corner::DBL, Corner::DBR, Corner::UBR);
-        self.swap_corner_orientations(Corner::UBR, Corner::UBL, Corner::DBL, Corner::DBR);
+        self.swap_4_corners(Corner::ULB, Corner::DBL, Corner::DRB, Corner::UBR);
+        self.swap_corner_orientations(Corner::UBR, Corner::ULB, Corner::DBL, Corner::DRB);
     }
     pub fn b_prime(&mut self) {
         // Edges
         self.swap_4_edges(Edge::BR, Edge::DB, Edge::BL, Edge::UB);
         self.swap_edge_orientations(Edge::UB, Edge::BL, Edge::DB, Edge::BR);
         // Corners
-        self.swap_4_corners(Corner::UBR, Corner::DBR, Corner::DBL, Corner::UBL);
-        self.swap_corner_orientations(Corner::UBR, Corner::UBL, Corner::DBL, Corner::DBR);
+        self.swap_4_corners(Corner::UBR, Corner::DRB, Corner::DBL, Corner::ULB);
+        self.swap_corner_orientations(Corner::UBR, Corner::ULB, Corner::DBL, Corner::DRB);
 
     }
     pub fn b2(&mut self) {
         // Edges
         self.swap_4_edges_180(Edge::UB, Edge::BL, Edge::DB, Edge::BR);
         // Corners
-        self.swap_4_corners_180(Corner::UBL, Corner::DBL, Corner::DBR, Corner::UBR);
+        self.swap_4_corners_180(Corner::ULB, Corner::DBL, Corner::DRB, Corner::UBR);
     }
 
     // R
@@ -1351,21 +1343,21 @@ impl Cube {
         // Edges
         self.swap_4_edges(Edge::UR, Edge::BR, Edge::DR, Edge::FR);
         // Corners
-        self.swap_4_corners(Corner::UFR, Corner::UBR, Corner::DBR, Corner::DFR);
-        self.swap_corner_orientations(Corner::UFR, Corner::UBR, Corner::DBR, Corner::DFR);
+        self.swap_4_corners(Corner::URF, Corner::UBR, Corner::DRB, Corner::DFR);
+        self.swap_corner_orientations(Corner::URF, Corner::UBR, Corner::DRB, Corner::DFR);
     }
     pub fn r_prime(&mut self) {
         // Edges
         self.swap_4_edges(Edge::FR, Edge::DR, Edge::BR, Edge::UR);
         // Corners
-        self.swap_4_corners(Corner::DFR, Corner::DBR, Corner::UBR, Corner::UFR);
-        self.swap_corner_orientations(Corner::UFR, Corner::UBR, Corner::DBR, Corner::DFR);
+        self.swap_4_corners(Corner::DFR, Corner::DRB, Corner::UBR, Corner::URF);
+        self.swap_corner_orientations(Corner::URF, Corner::UBR, Corner::DRB, Corner::DFR);
     }
     pub fn r2(&mut self) {
         // Edges
         self.swap_4_edges_180(Edge::UR, Edge::BR, Edge::DR, Edge::FR);
         // Corners
-        self.swap_4_corners_180(Corner::UFR, Corner::UBR, Corner::DBR, Corner::DFR);
+        self.swap_4_corners_180(Corner::URF, Corner::UBR, Corner::DRB, Corner::DFR);
     }
 
     // L
@@ -1373,21 +1365,21 @@ impl Cube {
         // Edges
         self.swap_4_edges(Edge::UL, Edge::FL, Edge::DL, Edge::BL);
         // Corners
-        self.swap_4_corners(Corner::UFL, Corner::DFL, Corner::DBL, Corner::UBL);
-        self.swap_corner_orientations(Corner::UBL, Corner::UFL, Corner::DFL, Corner::DBL);
+        self.swap_4_corners(Corner::UFL, Corner::DLF, Corner::DBL, Corner::ULB);
+        self.swap_corner_orientations(Corner::ULB, Corner::UFL, Corner::DLF, Corner::DBL);
     }
     pub fn l_prime(&mut self) {
         // Edges
         self.swap_4_edges(Edge::BL, Edge::DL, Edge::FL, Edge::UL);
         // Corners
-        self.swap_4_corners(Corner::UBL, Corner::DBL, Corner::DFL, Corner::UFL);
-        self.swap_corner_orientations(Corner::UBL, Corner::UFL, Corner::DFL, Corner::DBL);
+        self.swap_4_corners(Corner::ULB, Corner::DBL, Corner::DLF, Corner::UFL);
+        self.swap_corner_orientations(Corner::ULB, Corner::UFL, Corner::DLF, Corner::DBL);
     }
     pub fn l2(&mut self) {
         // Edges
         self.swap_4_edges_180(Edge::UL, Edge::FL, Edge::DL, Edge::BL);
         // Corners
-        self.swap_4_corners_180(Corner::UFL, Corner::DFL, Corner::DBL, Corner::UBL);
+        self.swap_4_corners_180(Corner::UFL, Corner::DLF, Corner::DBL, Corner::ULB);
     }
 
     // ----- ROTATION FUNCTIONS ----- //
@@ -1679,10 +1671,10 @@ mod tests {
         cube.edges[Edge::UF.index()].id = Edge::UB;
         assert!(!cube.is_valid(), "Cube with missing and duplicated edges should be invalid");
         cube = Cube::new();
-        cube.corners[Corner::UFR.index()].id = Corner::UBL;
+        cube.corners[Corner::URF.index()].id = Corner::ULB;
         assert!(!cube.is_valid(), "Cube with missing and duplicated corners should be invalid");
         cube = Cube::new();
-        cube.corners[Corner::UFR.index()].orientation = 3;
+        cube.corners[Corner::URF.index()].orientation = 3;
         assert!(!cube.is_valid(), "Cube with invalid corner orientations should be invalid");
         cube = Cube::new();
         cube.orientation = (Face::U, Face::U);
@@ -1704,24 +1696,24 @@ mod tests {
         cube.apply_algorithm(&scramble);
         assert!(!cube.is_solvable(), "Cube with odd edge parity should be unsolvable");
         cube = Cube::new();
-        cube.corners[Corner::UFR.index()].orientation = 1;
+        cube.corners[Corner::URF.index()].orientation = 1;
         assert!(!cube.is_solvable(), "Cube with odd corner parity should be unsolvable");
         cube.apply_algorithm(&scramble);
         assert!(!cube.is_solvable(), "Cube with odd corner parity should be unsolvable");
         cube = Cube::new();
-        cube.corners[Corner::UFR.index()].orientation = 2;
+        cube.corners[Corner::URF.index()].orientation = 2;
         assert!(!cube.is_solvable(), "Cube with odd corner parity should be unsolvable");
         cube.apply_algorithm(&scramble);
         assert!(!cube.is_solvable(), "Cube with odd corner parity should be unsolvable");
         cube = Cube::new();
-        cube.corners[Corner::UFR.index()].id = Corner::UBL;
-        cube.corners[Corner::UBL.index()].id = Corner::UFR;
+        cube.corners[Corner::URF.index()].id = Corner::ULB;
+        cube.corners[Corner::ULB.index()].id = Corner::URF;
         assert!(!cube.is_solvable(), "Cube with odd permutation parity should be unsolvable");
         cube.apply_algorithm(&scramble);
         assert!(!cube.is_solvable(), "Cube with odd permutation parity should be unsolvable");
         cube = Cube::new();
-        cube.corners[Corner::UFR.index()].id = Corner::UBL;
-        cube.corners[Corner::UBL.index()].id = Corner::UFR;
+        cube.corners[Corner::URF.index()].id = Corner::ULB;
+        cube.corners[Corner::ULB.index()].id = Corner::URF;
         assert!(!cube.is_solvable(), "Cube with odd permutation parity should be unsolvable");
         cube.apply_algorithm(&scramble);
         assert!(!cube.is_solvable(), "Cube with odd permutation parity should be unsolvable");

@@ -1,0 +1,40 @@
+use crate::utils::*;
+use crate::algorithm::*;
+use crate::cube::*;
+
+#[derive(Debug, Clone)]
+pub struct Solution {
+    pub solution: Algorithm,
+    pub algorithms: Vec<Algorithm>, // Solution split in phases
+    pub notes: Vec<String>, // Notes for each phase
+}
+
+impl Solution {
+    pub fn new() -> Self {
+        Solution {
+            solution: Algorithm::new(),
+            algorithms: Vec::new(),
+            notes: Vec::new(),
+        }
+    }
+
+    pub fn add_move(&mut self, m: Move) {
+        self.solution.add_move(m);
+        self.algorithms.last_mut().unwrap().add_move(m);
+    }
+
+    pub fn new_phase(&mut self, note: &str) {
+        self.notes.push(note.to_string());
+        self.algorithms.push(Algorithm::new());
+    }
+
+    pub fn to_string(&self) -> String {
+        let mut s = String::new();
+        return s;
+    }
+
+}
+
+pub trait Solver {
+    fn solve(&self, cube: &Cube) -> Solution;
+}
