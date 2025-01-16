@@ -76,7 +76,7 @@ impl CornerPermutation {
     // Range: 0..40320
     pub fn permutation_coord(&self) -> usize {
         let mut x = 0;
-        for i in (0..=7).rev() {
+        for i in (1..=7).rev() {
             // Count the number of elements in corners[..i-1] that are higher than corners[i]
             let mut s = 0;
             for j in 0..i {
@@ -85,7 +85,7 @@ impl CornerPermutation {
                 }
             }
             // Multiply the count by the factorial of the position
-            x = (x + s) * i;
+            x = x + (s * fact(i));
         }
         return x;
     }
@@ -135,7 +135,7 @@ impl EdgePermutation {
     pub fn p2_permutation_coordinate(&self) -> usize {
         // Only U and D edges are considered
         let mut x = 0;
-        for i in (0..=7).rev() {
+        for i in (1..=7).rev() {
             // Count the number of elements in edges[..i-1] that are higher than edges[i]
             let mut s = 0;
             for j in 0..i {
@@ -144,7 +144,7 @@ impl EdgePermutation {
                 }
             }
             // Multiply the count by the factorial of the position
-            x = (x + s) * i;
+            x = x + (s * fact(i));
         }
         return x;
     }
@@ -153,7 +153,7 @@ impl EdgePermutation {
     pub fn p2_ud_slice_coordinate(&self) -> usize {
         // Only UD slice edges are considered
         let mut x = 0;
-        for i in (8..=11).rev() {
+        for i in (9..=11).rev() {
             // Count the number of elements in edges[8..i-1] that are higher than edges[i]
             let mut s = 0;
             for j in 8..i {
@@ -162,7 +162,7 @@ impl EdgePermutation {
                 }
             }
             // Multiply the count by the factorial of the position
-            x = (x + s) * i;
+            x = x + (s * fact(i - 8));
         }
         return x;
     }
@@ -255,6 +255,66 @@ pub fn ud_slice_coord_rev(cube: &mut Cube, coord: usize) {
     }
 }
 
+pub fn corner_permutation_coord_rev(cube: &mut Cube, coord: usize) {
+    let mut remaining = [7, 6, 5, 4, 3, 2, 1, 0].to_vec(); // Mutable list for remaining corners
+    let mut result = [0; 8]; // Resulting corner permutation
+    let mut c = coord;
+    let factorials = [5040, 720, 120, 24, 6, 2, 1];
+
+    for (i, &factorial) in factorials.iter().enumerate() {
+        let index = c / factorial;
+        result[i] = remaining[index];
+        remaining.remove(index); // Remove used corner
+        c %= factorial; // Update the coordinate
+    }
+    result[7] = remaining[0];
+    result.reverse();
+
+    for i in 0..8 {
+        cube.corners[i].id = Corner::from_index(result[i] as usize);
+    }
+}
+
+pub fn p2_edge_permutation_coord_rev(cube: &mut Cube, coord: usize) {
+    let mut remaining = [7, 6, 5, 4, 3, 2, 1, 0].to_vec(); // Mutable list for remaining edges
+    let mut result = [0; 8]; // Resulting edge permutation
+    let mut c = coord;
+    let factorials = [5040, 720, 120, 24, 6, 2, 1];
+
+    for (i, &factorial) in factorials.iter().enumerate() {
+        let index = c / factorial;
+        result[i] = remaining[index];
+        remaining.remove(index); // Remove used edge
+        c %= factorial; // Update the coordinate
+    }
+    result[7] = remaining[0];
+    result.reverse();
+
+    for i in 0..8 {
+        cube.edges[i].id = Edge::from_index(result[i] as usize);
+    }
+}
+
+pub fn p2_ud_slice_coord_rev(cube: &mut Cube, coord: usize) {
+    let mut remaining = [11, 10, 9, 8].to_vec(); // Mutable list for remaining edges
+    let mut result = [0; 4]; // Resulting edge permutation
+    let mut c = coord;
+    let factorials = [6, 2, 1];
+
+    for (i, &factorial) in factorials.iter().enumerate() {
+        let index = c / factorial;
+        result[i] = remaining[index];
+        remaining.remove(index); // Remove used edge
+        c %= factorial; // Update the coordinate
+    }
+    result[3] = remaining[0];
+    result.reverse();
+
+    for i in 0..4 {
+        cube.edges[i + 8].id = Edge::from_index(result[i] as usize);
+    }
+}
+
 
 // ----- TESTS ----- //
 
@@ -294,4 +354,38 @@ mod tests {
             assert_eq!(edge_perm.ud_slice_coordinate(), coord);
         }
     }
+
+    #[test]
+    fn test_corner_permutation_coord() {
+        let mut cube = Cube::new();
+
+        for coord in 0..40320 {
+            corner_permutation_coord_rev(&mut cube, coord);
+            let (_, corner_perm) = get_cube_permutations(&cube);
+            assert_eq!(corner_perm.permutation_coord(), coord);
+        }
+    }
+
+    #[test]
+    fn test_p2_edge_permutation_coord() {
+        let mut cube = Cube::new();
+
+        for coord in 0..40320 {
+            p2_edge_permutation_coord_rev(&mut cube, coord);
+            let (edge_perm, _) = get_cube_permutations(&cube);
+            assert_eq!(edge_perm.p2_permutation_coordinate(), coord);
+        }
+    }
+
+    #[test]
+    fn test_p2_ud_slice_coord() {
+        let mut cube = Cube::new();
+
+        for coord in 0..24 {
+            p2_ud_slice_coord_rev(&mut cube, coord);
+            let (edge_perm, _) = get_cube_permutations(&cube);
+            assert_eq!(edge_perm.p2_ud_slice_coordinate(), coord);
+        }
+    }
+
 }

@@ -33,19 +33,19 @@ pub fn move_from_index(index: u8) -> Move {
 }
 
 pub struct MoveTable<const S: usize>{
-    table: [[usize; 18]; S],
+    table: Vec<Vec<usize>>,
 }
 
 impl<const S: usize> MoveTable<S> {
     pub fn new() -> Self {
         MoveTable {
-            table: [[0; 18]; S],
+            table: vec![vec![0; 18]; S],
         }
     }
 
-    // fn get(&self, index: usize, m: &Move) -> usize {
-    //     return self.table[index][move_index(m)];
-    // }
+    fn get_move(&self, index: usize, m: &Move) -> usize {
+        return self.table[index][move_index(m) as usize];
+    }
 
     pub fn get(&self, index: usize, m: u8) -> usize {
         return self.table[index][m as usize];
@@ -63,16 +63,43 @@ impl<const S: usize> MoveTable<S> {
         let mut table = MoveTable::new();
         for i in 0..S {
             set_cube(&mut cube, i);
-            for j in 0..5 {
-                let face = Face::from_index(j as usize);
-                for k in 0..4 {
-                    cube.turn_face(face, MoveSuffix::None);
-                    table.set(i, (3 * j) + k, get_coord(&cube));
-                }
+            for m in 0..18 {
+                let mv = move_from_index(m as u8);
+                cube.apply_move(&mv);
+                table.set(i, m, get_coord(&cube));
+                cube.apply_move(&mv.reverse());
             }
         }
         return table;
     }
 }
 
-// TODO: define get_cube functions for all needed coordinates
+// ----- TESTS ----- //
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_generate() {
+        let table: MoveTable<3> = MoveTable::generate(
+            |cube: &Cube| -> usize {
+                return cube.corners[0].orientation as usize;
+            },
+            |cube: &mut Cube, coord: usize| {
+                cube.reset();
+                cube.corners[0].orientation = coord as u8;
+            }
+        );
+        assert_eq!(table.get_move(0, &Move::from_string("R")), 2);
+        assert_eq!(table.get_move(0, &Move::from_string("R'")), 2);
+        assert_eq!(table.get_move(0, &Move::from_string("R2")), 0);
+        assert_eq!(table.get_move(0, &Move::from_string("F'")), 1);
+        assert_eq!(table.get_move(0, &Move::from_string("F2")), 0);
+        assert_eq!(table.get_move(0, &Move::from_string("U'")), 0);
+        assert_eq!(table.get_move(0, &Move::from_string("L'")), 0);
+        assert_eq!(table.get_move(0, &Move::from_string("F'")), 1);
+        assert_eq!(table.get_move(0, &Move::from_string("B'")), 0);
+        assert_eq!(table.get_move(0, &Move::from_string("D")), 0);
+    }
+}

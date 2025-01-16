@@ -28,7 +28,6 @@ impl<'a, T: Clone + PartialEq> Search<'a, T> {
                 return f;
             }
             bound += 1;
-            println!("bound: {}", bound);
             if bound > max_bound {
                 return None;
             }
@@ -59,7 +58,7 @@ impl<'a, T: Clone + PartialEq> Search<'a, T> {
         return None;
     }
 
-    // Finds a single shortest solution
+    // Finds all solutions of exactly length bound
     pub fn search_all(&mut self, bound: u32) -> Vec<Vec<u32>> {
         return self.search_all_internal(&self.start.clone(), 0, bound, Vec::new());
     }

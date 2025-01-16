@@ -334,6 +334,35 @@ impl Cube {
         }
     }
 
+    // Reset cube to the solved state
+    pub fn reset(&mut self) {
+        self.edges = [
+            EdgePiece { id: Edge::UR, oriented: true },
+            EdgePiece { id: Edge::UF, oriented: true },
+            EdgePiece { id: Edge::UL, oriented: true },
+            EdgePiece { id: Edge::UB, oriented: true },
+            EdgePiece { id: Edge::DR, oriented: true },
+            EdgePiece { id: Edge::DF, oriented: true },
+            EdgePiece { id: Edge::DL, oriented: true },
+            EdgePiece { id: Edge::DB, oriented: true },
+            EdgePiece { id: Edge::FR, oriented: true },
+            EdgePiece { id: Edge::FL, oriented: true },
+            EdgePiece { id: Edge::BL, oriented: true },
+            EdgePiece { id: Edge::BR, oriented: true },
+        ];
+        self.corners = [
+            CornerPiece { id: Corner::URF, orientation: 0 },
+            CornerPiece { id: Corner::UFL, orientation: 0 },
+            CornerPiece { id: Corner::ULB, orientation: 0 },
+            CornerPiece { id: Corner::UBR, orientation: 0 },
+            CornerPiece { id: Corner::DFR, orientation: 0 },
+            CornerPiece { id: Corner::DLF, orientation: 0 },
+            CornerPiece { id: Corner::DBL, orientation: 0 },
+            CornerPiece { id: Corner::DRB, orientation: 0 },
+        ];
+        self.orientation = (Face::U, Face::F);
+    }
+
     pub fn from_pieces(edges: [EdgePiece; 12], corners: [CornerPiece; 8]) -> Self {
         Cube {
             edges: edges,
@@ -1451,6 +1480,17 @@ mod tests {
         assert!(cube.is_valid(), "Cube should be valid");
         assert!(cube.is_solvable(), "Cube should be solvable");
         assert!(cube.is_solved(), "Cube should be solved");
+    }
+
+    #[test]
+    fn test_reset() {
+        let mut cube = Cube::new();
+        cube.u(); cube.r(); cube.f2(); cube.d(); cube.u2(); cube.r_prime(); cube.f(); cube.d_prime();
+        cube.reset();
+        assert!(cube.is_valid(), "Cube should be valid");
+        assert!(cube.is_solvable(), "Cube should be solvable");
+        assert!(cube.is_solved(), "Cube should be solved");
+        assert!(cube.equals(Cube::new()), "Cube should be equal to a new cube");
     }
 
     #[test]
