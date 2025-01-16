@@ -4,30 +4,41 @@ use crate::algorithm::*;
 
 #[derive(Debug, Copy, Clone, PartialEq)]
 pub enum Face {
-    U, D, F, B, R, L,
+    U, R, F, D, L, B,
 }
 
 impl Face {
     pub fn opposite(&self) -> Face {
         match self {
             Face::U => Face::D,
-            Face::D => Face::U,
-            Face::F => Face::B,
-            Face::B => Face::F,
             Face::R => Face::L,
+            Face::F => Face::B,
+            Face::D => Face::U,
             Face::L => Face::R,
+            Face::B => Face::F,
         }
     }
 
     pub fn from_index(i: usize) -> Face {
         match i {
             0 => Face::U,
-            1 => Face::D,
+            1 => Face::R,
             2 => Face::F,
-            3 => Face::B,
-            4 => Face::R,
-            5 => Face::L,
+            3 => Face::D,
+            4 => Face::L,
+            5 => Face::B,
             _ => Face::U,
+        }
+    }
+
+    pub fn index(&self) -> usize {
+        match self {
+            Face::U => 0,
+            Face::R => 1,
+            Face::F => 2,
+            Face::D => 3,
+            Face::L => 4,
+            Face::B => 5,
         }
     }
 }
@@ -279,16 +290,18 @@ impl CornerPiece {
     }
 }
 
+// ----- CUBE -----
+
 #[derive(Debug, Copy, Clone)]
 pub struct Cube {
     pub edges: [EdgePiece; 12], // Edge slots, in order: UR, UF, UL, UB, DR, DF, DL, DB, FR, FL, BL, BR
     pub corners: [CornerPiece; 8], // Corner slots, in order: URF, UFL, ULB, UBR, DFR, DLF, DBL, DRB
     pub orientation: (Face, Face), // Top and Front centers
-    pub color_scheme: [char; 6], // Face colors, for display, in order U, D, F, B, R, L
+    pub color_scheme: [char; 6], // Face colors, for display, in order U, R, F, D, L, B
 }
 
 impl Cube {
-    pub const STANDARD_COLOR_SCHEME: [char; 6] = ['W', 'Y', 'G', 'B', 'R', 'O'];
+    pub const STANDARD_COLOR_SCHEME: [char; 6] = ['W', 'R', 'G', 'Y', 'O', 'B'];
 
     pub fn new() -> Self {
         Cube {
@@ -326,7 +339,7 @@ impl Cube {
             edges: edges,
             corners: corners,
             orientation: (Face::U, Face::F),
-            color_scheme: ['W', 'Y', 'G', 'B', 'R', 'O'],
+            color_scheme: Cube::STANDARD_COLOR_SCHEME,
         }
     }
 
@@ -841,7 +854,7 @@ impl Cube {
         // 7 8 3
         // 6 5 4
         if sticker == 8 {
-            return self.color_scheme[face as usize];
+            return self.color_scheme[face.index()];
         }
         let slot: Either<Corner, Edge> = match face {
             Face::U => [
@@ -895,7 +908,7 @@ impl Cube {
             Either::Right(edge_slot) => {
                 let edge = self.edges[edge_slot.index()];
                 let face = edge.face_in_slot(edge_slot, face);
-                return self.color_scheme[face as usize];
+                return self.color_scheme[face.index()];
             },
         }
     }

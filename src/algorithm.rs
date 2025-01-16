@@ -2,17 +2,27 @@
 
 #[derive(Debug, Copy, Clone, PartialEq)]
 pub enum MoveBase {
-    U, D, F, B, R, L, // Face moves
+    U, R, F, D, L, B, // Face moves
     M, E, S, // Slice moves
-    Uw, Dw, Fw, Bw, Rw, Lw, // Wide moves
+    Uw, Rw, Fw, Dw, Lw, Bw, // Wide moves
     X, Y, Z, // Cube rotations
 }
 
 #[derive(Debug, Copy, Clone, PartialEq)]
 pub enum MoveSuffix {
     None,
-    Prime,
     Double,
+    Prime,
+}
+
+impl MoveSuffix {
+    pub fn index(&self) -> usize {
+        match self {
+            MoveSuffix::None => 0,
+            MoveSuffix::Double => 1,
+            MoveSuffix::Prime => 2,
+        }
+    }
 }
 
 #[derive(Debug, Copy, Clone)]
@@ -151,6 +161,12 @@ impl Algorithm {
         for m in self.moves.iter().rev() {
             moves.push(m.reverse());
         }
+        return Algorithm { moves };
+    }
+
+    pub fn concat(&self, other: &Algorithm) -> Algorithm {
+        let mut moves = self.moves.clone();
+        moves.extend(other.moves.clone());
         return Algorithm { moves };
     }
 

@@ -28,6 +28,12 @@ impl Solution {
         self.algorithms.push(Algorithm::new());
     }
 
+    pub fn add_phase(&mut self, note: &str, algorithm: &Algorithm) {
+        self.notes.push(note.to_string());
+        self.algorithms.push(algorithm.clone());
+        self.solution = self.solution.concat(algorithm);
+    }
+
     pub fn to_string(&self) -> String {
         let mut s = String::new();
         return s;
