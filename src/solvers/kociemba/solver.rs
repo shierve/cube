@@ -43,8 +43,8 @@ impl KociembaSolver {
     }
 
     fn p1_h(&self, state: &P1State) -> u32 {
-        let lb1 = (&*PRUNING_TABLES).corner_orientation_pt.get(combine_coords(state.ud_slice_coord, state.corner_orientation_coord, 495));
-        let lb2 = (&*PRUNING_TABLES).edge_orientation_pt.get(combine_coords(state.ud_slice_coord, state.edge_orientation_coord, 495));
+        let lb1 = self.pruning_tables.corner_orientation_pt.get(combine_coords(state.ud_slice_coord, state.corner_orientation_coord, 495));
+        let lb2 = self.pruning_tables.edge_orientation_pt.get(combine_coords(state.ud_slice_coord, state.edge_orientation_coord, 495));
         return std::cmp::max(lb1 as u32, lb2 as u32);
     }
 
@@ -58,17 +58,17 @@ impl KociembaSolver {
                     }
                 }
                 let mut next = state.clone();
-                next.corner_orientation_coord = (&*MOVE_TABLES).corner_orientation_mt.get(state.corner_orientation_coord, i as u8);
-                next.edge_orientation_coord = (&*MOVE_TABLES).edge_orientation_mt.get(state.edge_orientation_coord, i as u8);
-                next.ud_slice_coord = (&*MOVE_TABLES).ud_slice_mt.get(state.ud_slice_coord, i as u8);
+                next.corner_orientation_coord = self.move_tables.corner_orientation_mt.get(state.corner_orientation_coord, i as u8);
+                next.edge_orientation_coord = self.move_tables.edge_orientation_mt.get(state.edge_orientation_coord, i as u8);
+                next.ud_slice_coord = self.move_tables.ud_slice_mt.get(state.ud_slice_coord, i as u8);
                 states.push(Some(next));
             }
             return states;
     }
 
     fn p2_h(&self, state: &P2State) -> u32 { //TODO: combine
-        let lb1 = (&*PRUNING_TABLES).corner_permutation_pt.get(combine_coords(state.p2_ud_slice_coord, state.corner_permutation_coord, 24));
-        let lb2 = (&*PRUNING_TABLES).p2_edge_permutation_pt.get(combine_coords(state.p2_ud_slice_coord, state.p2_edge_permutation_coord, 24));
+        let lb1 = self.pruning_tables.corner_permutation_pt.get(combine_coords(state.p2_ud_slice_coord, state.corner_permutation_coord, 24));
+        let lb2 = self.pruning_tables.p2_edge_permutation_pt.get(combine_coords(state.p2_ud_slice_coord, state.p2_edge_permutation_coord, 24));
         return std::cmp::max(lb1 as u32, lb2 as u32);
     }
 
@@ -84,9 +84,9 @@ impl KociembaSolver {
             if !P2_MOVES.contains(&(i as u8)) { states.push(None) } // Only P2 moves
             else {
                 let mut next = state.clone();
-                next.corner_permutation_coord = (&*MOVE_TABLES).corner_permutation_mt.get(state.corner_permutation_coord, i as u8);
-                next.p2_edge_permutation_coord = (&*MOVE_TABLES).p2_edge_permutation_mt.get(state.p2_edge_permutation_coord, i as u8);
-                next.p2_ud_slice_coord = (&*MOVE_TABLES).p2_ud_slice_mt.get(state.p2_ud_slice_coord, i as u8);
+                next.corner_permutation_coord = self.move_tables.corner_permutation_mt.get(state.corner_permutation_coord, i as u8);
+                next.p2_edge_permutation_coord = self.move_tables.p2_edge_permutation_mt.get(state.p2_edge_permutation_coord, i as u8);
+                next.p2_ud_slice_coord = self.move_tables.p2_ud_slice_mt.get(state.p2_ud_slice_coord, i as u8);
                 states.push(Some(next));
             }
         }
