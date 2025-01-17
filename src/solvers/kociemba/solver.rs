@@ -1,7 +1,7 @@
 use std::time::Instant;
 use crate::solvers::kociemba::coordinates::*;
 use crate::solvers::kociemba::movetables::*;
-use crate::solvers::kociemba::pruningtable::*;
+use crate::solvers::kociemba::pruningtables::*;
 use crate::solvers::kociemba::search::*;
 use crate::cube::*;
 use crate::algorithm::*;
@@ -57,14 +57,6 @@ fn alg_from_move_indexes(moves: Vec<u32>) -> Algorithm {
     let mut alg = Algorithm::new();
     for m in moves {
         alg.add_move(move_from_index(m as u8));
-    }
-    return alg;
-}
-
-fn alg_from_p2_move_indexes(moves: Vec<u32>) -> Algorithm {
-    let mut alg = Algorithm::new();
-    for m in moves {
-        alg.add_move(move_from_index(P2_MOVES[m as usize]));
     }
     return alg;
 }
@@ -182,14 +174,20 @@ impl KociembaSolver {
         return std::cmp::max(lb1 as u32, lb2 as u32);
     }
 
-    fn p1_next(&self, state: &P1State) -> Vec<P1State> {
+    fn p1_next(&self, state: &P1State, last_move: Option<u32>) -> Vec<Option<P1State>> {
             let mut states = Vec::new();
             for i in 0..18 {
+                if last_move.is_some() {
+                    if move_from_index(last_move.unwrap() as u8).base == move_from_index(i as u8).base {
+                        states.push(None);
+                        continue;
+                    }
+                }
                 let mut next = state.clone();
                 next.corner_orientation_coord = self.corner_orientation_mt.get(state.corner_orientation_coord, i as u8);
                 next.edge_orientation_coord = self.edge_orientation_mt.get(state.edge_orientation_coord, i as u8);
                 next.ud_slice_coord = self.ud_slice_mt.get(state.ud_slice_coord, i as u8);
-                states.push(next);
+                states.push(Some(next));
             }
             return states;
     }
@@ -200,14 +198,23 @@ impl KociembaSolver {
         return std::cmp::max(lb1 as u32, lb2 as u32);
     }
 
-    fn p2_next(&self, state: &P2State) -> Vec<P2State> {
+    fn p2_next(&self, state: &P2State, last_move: Option<u32>) -> Vec<Option<P2State>> {
         let mut states = Vec::new();
-        for i in P2_MOVES {
-            let mut next = state.clone();
-            next.corner_permutation_coord = self.corner_permutation_mt.get(state.corner_permutation_coord, i as u8);
-            next.p2_edge_permutation_coord = self.p2_edge_permutation_mt.get(state.p2_edge_permutation_coord, i as u8);
-            next.p2_ud_slice_coord = self.p2_ud_slice_mt.get(state.p2_ud_slice_coord, i as u8);
-            states.push(next);
+        for i in 0..18 {
+            if last_move.is_some() {
+                if move_from_index(last_move.unwrap() as u8).base == move_from_index(i as u8).base {
+                    states.push(None);
+                    continue;
+                }
+            }
+            if !P2_MOVES.contains(&(i as u8)) { states.push(None) } // Only P2 moves
+            else {
+                let mut next = state.clone();
+                next.corner_permutation_coord = self.corner_permutation_mt.get(state.corner_permutation_coord, i as u8);
+                next.p2_edge_permutation_coord = self.p2_edge_permutation_mt.get(state.p2_edge_permutation_coord, i as u8);
+                next.p2_ud_slice_coord = self.p2_ud_slice_mt.get(state.p2_ud_slice_coord, i as u8);
+                states.push(Some(next));
+            }
         }
         return states;
     }
@@ -226,12 +233,12 @@ impl KociembaSolver {
         let h = |state: &P1State| -> u32 {
             return self.p1_h(state);
         };
-        let next_states = |state: &P1State| -> Vec<P1State> {
-            return self.p1_next(state);
+        let next_states = |state: &P1State, last_move: Option<u32>| -> Vec<Option<P1State>> {
+            return self.p1_next(state, last_move);
         };
 
         let mut search = Search::new(start, goal, Box::new(h), Box::new(next_states));
-        let sol = search.search(12);
+        let sol = search.search(12, None);
 
         if sol.is_none() {
             return Algorithm::new();
@@ -253,8 +260,8 @@ impl KociembaSolver {
         let h = |state: &P1State| -> u32 {
             return self.p1_h(state);
         };
-        let next_states = |state: &P1State| -> Vec<P1State> {
-            return self.p1_next(state);
+        let next_states = |state: &P1State, last_move: Option<u32>| -> Vec<Option<P1State>> {
+            return self.p1_next(state, last_move);
         };
 
         let mut search = Search::new(start, goal, Box::new(h), Box::new(next_states));
@@ -288,22 +295,21 @@ impl KociembaSolver {
         let h = |state: &P2State| -> u32 {
             return self.p2_h(state);
         };
-        let next_states = |state: &P2State| -> Vec<P2State> {
-            return self.p2_next(state);
+        let next_states = |state: &P2State, last_move: Option<u32>| -> Vec<Option<P2State>> {
+            return self.p2_next(state, last_move);
         };
         let mut search = Search::new(start, goal, Box::new(h), Box::new(next_states));
-        let sol = search.search(max_length);
+        let sol = search.search(max_length, None); // TODO: pass last move from phase 1 here
 
         if sol.is_none() { return Algorithm::new(); }
-        return alg_from_p2_move_indexes(sol.unwrap());
+        return alg_from_move_indexes(sol.unwrap());
     }
-}
-    
-impl Solver for KociembaSolver {
-    fn solve(&self, cube: &Cube) -> Solution {
-        let start_time = Instant::now();
-        let time_limit = std::time::Duration::from_secs(3);
 
+    fn search(&self, cube: &Cube, length: usize, max_time: usize) -> Solution{
+        let start_time = Instant::now();
+        let time_limit = std::time::Duration::from_secs(max_time as u64);
+
+        let mut sol = Solution::new();
         let mut c = cube.clone();
         let p1_sol = self.phase_one_solve(&c);
         c.apply_algorithm(&p1_sol);
@@ -311,15 +317,25 @@ impl Solver for KociembaSolver {
         let mut min_length = p1_sol.moves.len() + p2_sol.moves.len();
         let mut besta1 = p1_sol;
         let mut besta2 = p2_sol;
+        if min_length <= length {
+            sol.add_phase("phase 1", &besta1);
+            sol.add_phase("phase 2", &besta2);
+            return sol;
+        } else {
+            // min_length = length+1;
+        }
 
-        let max_p1 = std::cmp::min((besta1.moves.len())+2, 13);
+        let max_p1 = std::cmp::min((besta1.moves.len())+5, 13);
 
         for i in (besta1.moves.len())..max_p1 {
             if i >= min_length { break; }
+            if besta1.moves.len() + besta2.moves.len() <= length { break; }
             if start_time.elapsed() >= time_limit { break; }
             let algs = self.phase_one_solve_length(&cube, i as u32);
             for a in algs {
+                if besta1.moves.len() + besta2.moves.len() <= length { break; }
                 if start_time.elapsed() >= time_limit { break; }
+                if a == besta1 { continue; }
                 let mut c2 = cube.clone();
                 c2.apply_algorithm(&a);
                 if c2.is_solved() {
@@ -345,6 +361,12 @@ impl Solver for KociembaSolver {
         sol.add_phase("phase 1", &besta1);
         sol.add_phase("phase 2", &besta2);
         return sol;
+    }
+}
+    
+impl Solver for KociembaSolver {
+    fn solve(&self, cube: &Cube, length: usize, max_time: usize) -> Solution {
+        return self.search(cube, length, max_time);
     }   
 }
 
@@ -580,10 +602,11 @@ mod tests {
         let solver = get_solver();
         let mut cube = Cube::new();
         cube.apply_algorithm(&Algorithm::from_string("R U R' L' U' R2 D F B2 R2 F2 L B' U' R2 D' B U2 F D"));
-        let sol = solver.solve(&cube);
+        let sol = solver.solve(&cube, 20, 1);
         println!("Solution P1: {}", sol.algorithms[0].to_string());
-        println!("Solution: {}", sol.solution.to_string());
+        println!("Solution (1s): {}", sol.solution.to_string());
         println!("Solution length: {}", sol.solution.moves.len());
+        assert!(sol.solution.moves.len() <= 23, "Solution length should be <= 23 in 1s");
         cube.apply_algorithm(&sol.solution);
         assert!(cube.is_solved(), "Cube is not solved after applying solution");
     }
@@ -593,10 +616,10 @@ mod tests {
         let solver = get_solver();
         let mut cube = Cube::new();
         cube.apply_algorithm(&Algorithm::from_string("U R U' R'"));
-        let sol = solver.solve(&cube);
-        println!("-> Solution P1: {}", sol.algorithms[0].to_string());
-        println!("-> Solution: {}", sol.solution.to_string());
+        let sol = solver.search(&cube, 4, 3);
         cube.apply_algorithm(&sol.solution);
         assert!(cube.is_solved(), "Cube is not solved after applying solution");
+        println!("Solution (4): {}", sol.solution.to_string());
+        assert!(sol.solution.moves.len() == 4, "Solution length should be 4");
     }
 }

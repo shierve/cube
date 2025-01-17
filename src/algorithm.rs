@@ -1,6 +1,6 @@
 
 
-#[derive(Debug, Copy, Clone, PartialEq)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum MoveBase {
     U, R, F, D, L, B, // Face moves
     M, E, S, // Slice moves
@@ -8,7 +8,7 @@ pub enum MoveBase {
     X, Y, Z, // Cube rotations
 }
 
-#[derive(Debug, Copy, Clone, PartialEq)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum MoveSuffix {
     None,
     Double,
@@ -25,7 +25,7 @@ impl MoveSuffix {
     }
 }
 
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub struct Move {
     pub base: MoveBase,
     pub suffix: MoveSuffix,
@@ -117,7 +117,7 @@ impl Move {
 
 // ----- ALGORITHM ----- //
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Algorithm {
     pub moves: Vec<Move>,
 }

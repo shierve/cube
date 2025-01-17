@@ -6,11 +6,11 @@ where T: Clone + PartialEq,
     start: T,
     goal: T, // TODO: needed? goal will be when heuristic is 0
     heuristic: Box<dyn Fn(&T) -> u32 + 'a>, // Returns a lower bound for number of steps to reach the goal state
-    next_states: Box<dyn Fn(&T) -> Vec<T> + 'a>, // Returns a list of possible next states
+    next_states: Box<dyn Fn(&T, Option<u32>) -> Vec<Option<T>> + 'a>, // Returns a list of possible next states
 }
 
 impl<'a, T: Clone + PartialEq> Search<'a, T> {
-    pub fn new(start: T, goal: T, heuristic: Box<dyn Fn(&T) -> u32 + 'a>, next_states: Box<dyn Fn(&T) -> Vec<T> + 'a>) -> Self {
+    pub fn new(start: T, goal: T, heuristic: Box<dyn Fn(&T) -> u32 + 'a>, next_states: Box<dyn Fn(&T, Option<u32>) -> Vec<Option<T>> + 'a>) -> Self {
         Search {
             start: start.clone(),
             goal: goal,
@@ -19,11 +19,13 @@ impl<'a, T: Clone + PartialEq> Search<'a, T> {
         }
     }
 
+    // TODO: no two moves of the same face in a row
+
     // Finds a single shortest solution
-    pub fn search(&mut self, max_bound: u32) -> Option<Vec<u32>> {
+    pub fn search(&mut self, max_bound: u32, last_move: Option<u32>) -> Option<Vec<u32>> {
         let mut bound = (self.heuristic)(&self.start);
         loop {
-            let f = self.search_internal(&self.start.clone(), 0, bound);
+            let f = self.search_internal(&self.start.clone(), 0, bound, last_move);
             if f.is_some() {
                 return f;
             }
@@ -35,7 +37,7 @@ impl<'a, T: Clone + PartialEq> Search<'a, T> {
     }
 
     // Recursive search
-    fn search_internal(&mut self, state: &T, g: u32, bound: u32) -> Option<Vec<u32>> {
+    fn search_internal(&mut self, state: &T, g: u32, bound: u32, last_move: Option<u32>) -> Option<Vec<u32>> {
         if *state == self.goal {
             // if (g == bound) {
             return Some(Vec::new());
@@ -46,8 +48,9 @@ impl<'a, T: Clone + PartialEq> Search<'a, T> {
             return None;
         }
         // for all next states recursively call search_internal
-        for (i, next) in (self.next_states)(state).iter().enumerate() {
-            let r = self.search_internal(next, g + 1, bound); // Move cost fixed to 1
+        for (i, next) in (self.next_states)(state, last_move).iter().enumerate() {
+            if next.is_none() { continue; }
+            let r = self.search_internal(&(next.clone().unwrap()), g + 1, bound, Some(i as u32)); // Move cost fixed to 1
             if r.is_some() {
                 let mut v = Vec::new();
                 v.push(i as u32);
@@ -78,10 +81,12 @@ impl<'a, T: Clone + PartialEq> Search<'a, T> {
         }
         let mut solutions = Vec::new();
         // for all next states recursively call search_internal
-        for (i, next) in (self.next_states)(state).iter().enumerate() {
+        let last_move = if path.len() > 0 { Some(*path.last().unwrap()) } else { None };
+        for (i, next) in (self.next_states)(state, last_move).iter().enumerate() {
+            if next.is_none() { continue; }
             let mut path2 = path.clone();
             path2.push(i as u32);
-            let r = self.search_all_internal(next, g + 1, bound, path2); // Move cost fixed to 1
+            let r = self.search_all_internal(&(next.clone().unwrap()), g + 1, bound, path2); // Move cost fixed to 1
             for s in r {
                 solutions.push(s);
             }
@@ -101,11 +106,11 @@ mod tests {
         let start = 0;
         let goal = 10;
         let heuristic = move |&x: &i32| -> u32 { (goal - x).abs() as u32 };
-        let next_states = |&x: &i32| -> Vec<i32> {
-            return vec![x + 1, x, x - 1];
+        let next_states = |&x: &i32, _| -> Vec<Option<i32>> {
+            return vec![Some(x + 1), Some(x), Some(x - 1)];
         };
         let mut search = Search::new(start, goal, Box::new(heuristic), Box::new(next_states));
-        let solution = search.search(100);
+        let solution = search.search(100, None);
         assert_eq!(solution, Some(vec![0, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
     }
 
@@ -114,8 +119,8 @@ mod tests {
         let start = 0;
         let goal = 10;
         let heuristic = move |&x: &i32| -> u32 { (goal - x).abs() as u32 };
-        let next_states = |&x: &i32| -> Vec<i32> {
-            return vec![x + 1, x, x - 1];
+        let next_states = |&x: &i32, _| -> Vec<Option<i32>> {
+            return vec![Some(x + 1), Some(x), Some(x - 1)];
         };
         let mut search = Search::new(start, goal, Box::new(heuristic), Box::new(next_states));
         let mut solutions = search.search_all(10);

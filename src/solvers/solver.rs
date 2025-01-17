@@ -42,5 +42,8 @@ impl Solution {
 }
 
 pub trait Solver {
-    fn solve(&self, cube: &Cube) -> Solution;
+    // length: If a solution is found of length <= length, the search stops
+    // max_time: Maximum time in seconds to search for a solution
+    // The solution could be > length if the max_time is reached before finding a solution of length <= length
+    fn solve(&self, cube: &Cube, length: usize, max_time: usize) -> Solution;
 }
