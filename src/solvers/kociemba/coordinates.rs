@@ -304,7 +304,6 @@ pub fn p2_ud_slice_coord_rev(cube: &mut Cube, coord: usize) {
     }
 }
 
-
 // ----- TESTS ----- //
 
 #[cfg(test)]

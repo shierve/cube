@@ -2,11 +2,14 @@ mod utils;
 mod cube;
 mod algorithm;
 mod solvers;
+mod scramblers;
 use std::time::Instant;
 use crate::cube::*;
 use crate::algorithm::*;
 use crate::solvers::kociemba::solver::*;
 use crate::solvers::solver::*;
+use crate::scramblers::kociemba::*;
+use crate::scramblers::scrambler::*;
 
 fn main() {
     let mut c = Cube::new();
@@ -26,4 +29,14 @@ fn main() {
     println!("Elapsed: {:?}ms", start_time.elapsed().as_millis());
     println!("Solution length: {}", solution.solution.moves.len());
     println!("{}", solution.to_string());
+
+    let c = Cube::random();
+    println!("Random Cube: {}", c.to_string());
+    let sol = solver.solve(&c, Some(20), Some(500));
+    println!("Solution length: {}", sol.solution.moves.len());
+    println!("{}", sol.to_string());
+
+    let scrambler = KociembaScrambler::new();
+    let scramble = scrambler.generate_scramble(Some(23), Some(1000));
+    println!("Scramble: {}", scramble.to_string());
 }

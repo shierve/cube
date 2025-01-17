@@ -1,3 +1,4 @@
+use std::sync::LazyLock;
 use std::time::Instant;
 use crate::solvers::kociemba::coordinates::*;
 use crate::solvers::kociemba::movetables::*;
@@ -6,6 +7,8 @@ use crate::solvers::kociemba::search::*;
 use crate::cube::*;
 use crate::algorithm::*;
 use crate::solvers::solver::*;
+
+pub static KOCIEMBA_SOLVER: LazyLock<KociembaSolver> = LazyLock::new(|| KociembaSolver::new());
 
 pub struct KociembaSolver {
     move_tables: KociembaMoveTables,
@@ -243,7 +246,7 @@ impl Solver for KociembaSolver {
         let length = length.unwrap_or(0);
         let max_time_ms = max_time_ms.unwrap_or(1000);
         return self.search(cube, length, max_time_ms);
-    }   
+    }
 }
 
 #[cfg(test)]

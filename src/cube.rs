@@ -1,3 +1,6 @@
+use rand::seq::SliceRandom;
+use rand::Rng;
+
 
 use crate::utils::*;
 use crate::algorithm::*;
@@ -331,6 +334,51 @@ impl Cube {
             ],
             orientation: (Face::U, Face::F),
             color_scheme: Cube::STANDARD_COLOR_SCHEME,
+        }
+    }
+
+    pub fn random() -> Self {
+        let mut rng = rand::thread_rng();
+        loop {
+            let mut c = Cube::new();
+            // Corner permutation
+            let mut corners: Vec<Corner> = Corner::iter().collect();
+            corners.shuffle(&mut rng);
+            for (i, corner) in corners.iter().enumerate() {
+                c.corners[i].id = *corner;
+            }
+            // Edge permutation
+            let mut edges: Vec<Edge> = Edge::iter().collect();
+            edges.shuffle(&mut rng);
+            for (i, edge) in edges.iter().enumerate() {
+                c.edges[i].id = *edge;
+            }
+            if !c.is_solvable(){
+                continue;
+            }
+            // Corner orientation
+            let mut t = 0;
+            for i in 0..7 {
+                let o = rng.gen_range(0..3);
+                c.corners[i].orientation = o;
+                t += o;
+            }
+            c.corners[7].orientation = if t % 3 == 0 { 0 } else { 3 - (t % 3) };
+            if !c.is_solvable() {
+                continue;
+            }
+            // Edge orientation
+            t = 0;
+            for i in 0..11 {
+                let o = rng.gen_bool(0.5);
+                c.edges[i].oriented = o;
+                if o { t += 1; }
+            }
+            c.edges[11].oriented = t % 2 != 0;
+
+            if c.is_solvable() {
+                return c;
+            }
         }
     }
 
