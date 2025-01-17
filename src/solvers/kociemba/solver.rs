@@ -179,9 +179,9 @@ impl KociembaSolver {
         return alg_from_move_indexes(sol.unwrap());
     }
 
-    fn search(&self, cube: &Cube, length: usize, max_time: usize) -> Solution{
+    fn search(&self, cube: &Cube, length: usize, max_time_ms: usize) -> Solution{
         let start_time = Instant::now();
-        let time_limit = std::time::Duration::from_secs(max_time as u64);
+        let time_limit = std::time::Duration::from_millis(max_time_ms as u64);
 
         let mut sol = Solution::new();
         let mut c = cube.clone();
@@ -192,8 +192,8 @@ impl KociembaSolver {
         let mut besta1 = p1_sol;
         let mut besta2 = p2_sol;
         if min_length <= length {
-            sol.add_phase("phase 1", &besta1);
-            sol.add_phase("phase 2", &besta2);
+            sol.add_phase("Phase 1", &besta1);
+            sol.add_phase("Phase 2", &besta2);
             return sol;
         } else {
             // min_length = length+1;
@@ -214,8 +214,8 @@ impl KociembaSolver {
                 c2.apply_algorithm(&a);
                 if c2.is_solved() {
                     let mut sol = Solution::new();
-                    sol.add_phase("phase 1", &a);
-                    sol.add_phase("phase 2", &Algorithm::new());
+                    sol.add_phase("Phase 1", &a);
+                    sol.add_phase("Phase 2", &Algorithm::new());
                 }
                 if (min_length as i32) - (a.moves.len() as i32) - 1 < 0 { continue; }
                 let max_length = std::cmp::min(min_length - a.moves.len() - 1, 18);
@@ -232,15 +232,17 @@ impl KociembaSolver {
         }
         
         let mut sol = Solution::new();
-        sol.add_phase("phase 1", &besta1);
-        sol.add_phase("phase 2", &besta2);
+        sol.add_phase("Phase 1", &besta1);
+        sol.add_phase("Phase 2", &besta2);
         return sol;
     }
 }
     
 impl Solver for KociembaSolver {
-    fn solve(&self, cube: &Cube, length: usize, max_time: usize) -> Solution {
-        return self.search(cube, length, max_time);
+    fn solve(&self, cube: &Cube, length: Option<usize>, max_time_ms: Option<usize>) -> Solution {
+        let length = length.unwrap_or(0);
+        let max_time_ms = max_time_ms.unwrap_or(1000);
+        return self.search(cube, length, max_time_ms);
     }   
 }
 
@@ -328,7 +330,7 @@ mod tests {
         let solver = KociembaSolver::new();
         let mut cube = Cube::new();
         cube.apply_algorithm(&Algorithm::from_string("R U R' L' U' R2 D F B2 R2 F2 L B' U' R2 D' B U2 F D"));
-        let sol = solver.solve(&cube, 20, 1);
+        let sol = solver.solve(&cube, Some(20), Some(1000));
         println!("Solution P1: {}", sol.algorithms[0].to_string());
         println!("Solution (1s): {}", sol.solution.to_string());
         println!("Solution length: {}", sol.solution.moves.len());
@@ -342,7 +344,7 @@ mod tests {
         let solver = KociembaSolver::new();
         let mut cube = Cube::new();
         cube.apply_algorithm(&Algorithm::from_string("U R U' R'"));
-        let sol = solver.search(&cube, 4, 3);
+        let sol = solver.search(&cube, 4, 3000);
         cube.apply_algorithm(&sol.solution);
         assert!(cube.is_solved(), "Cube is not solved after applying solution");
         println!("Solution (4): {}", sol.solution.to_string());

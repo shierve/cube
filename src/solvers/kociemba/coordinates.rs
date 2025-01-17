@@ -27,17 +27,6 @@ pub fn get_cube_permutations(cube: &Cube) -> (EdgePermutation, CornerPermutation
     return (EdgePermutation { edges, orientations: edge_orientations }, CornerPermutation { corners, orientations: corner_orientations });
 }
 
-fn set_cube_permutations(cube: &mut Cube, edge_perm: &EdgePermutation, corner_perm: &CornerPermutation) {
-    for i in 0..12 {
-        cube.edges[i].id = Edge::from_index(edge_perm.edges[i] as usize);
-        cube.edges[i].oriented = edge_perm.orientations[i] == 0;
-    }
-    for i in 0..8 {
-        cube.corners[i].id = Corner::from_index(corner_perm.corners[i] as usize);
-        cube.corners[i].orientation = corner_perm.orientations[i];
-    }
-}
-
 fn edge_perm_mult(a: &EdgePermutation, b: &EdgePermutation) -> EdgePermutation {
     let mut result = EdgePermutation {
         edges: [0; 12],
@@ -237,7 +226,7 @@ pub fn ud_slice_coord_rev(cube: &mut Cube, coord: usize) {
             }
         }
     }
-    if (swaps % 2 != 0) {
+    if swaps % 2 != 0 {
         // Swap two non occ edges to generate a solvable cube
         for i in 0..12 {
             if !occupied[i] {

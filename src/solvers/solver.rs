@@ -36,6 +36,12 @@ impl Solution {
 
     pub fn to_string(&self) -> String {
         let mut s = String::new();
+        s.push_str(&format!("Solution: {}\n", self.solution.to_string()));
+        for (i, a) in self.algorithms.iter().enumerate() {
+            s.push_str(&format!("{}\n", self.notes[i]));
+            s.push_str(&a.to_string());
+            s.push_str("\n");
+        }
         return s;
     }
 
@@ -43,7 +49,7 @@ impl Solution {
 
 pub trait Solver {
     // length: If a solution is found of length <= length, the search stops
-    // max_time: Maximum time in seconds to search for a solution
+    // max_time_ms: Maximum time in milliseconds to search for a solution
     // The solution could be > length if the max_time is reached before finding a solution of length <= length
-    fn solve(&self, cube: &Cube, length: usize, max_time: usize) -> Solution;
+    fn solve(&self, cube: &Cube, length: Option<usize>, max_time_ms: Option<usize>) -> Solution;
 }
