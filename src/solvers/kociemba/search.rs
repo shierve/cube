@@ -1,25 +1,35 @@
 // IDA* implementation
+use std::collections::HashMap;
+use std::hash::Hash;
 
 pub struct Search<'a, T>
-where T: Clone + PartialEq,
+where T: Clone + PartialEq + Hash + Eq,
 {
     start: T,
     goal: T, // TODO: needed? goal will be when heuristic is 0
     heuristic: Box<dyn Fn(&T) -> u32 + 'a>, // Returns a lower bound for number of steps to reach the goal state
     next_states: Box<dyn Fn(&T, Option<u32>) -> Vec<Option<T>> + 'a>, // Returns a list of possible next states
+
+    memo_prune: HashMap<T, u32>,
 }
 
-impl<'a, T: Clone + PartialEq> Search<'a, T> {
+impl<'a, T: Clone + PartialEq + Hash + Eq> Search<'a, T> {
     pub fn new(start: T, goal: T, heuristic: Box<dyn Fn(&T) -> u32 + 'a>, next_states: Box<dyn Fn(&T, Option<u32>) -> Vec<Option<T>> + 'a>) -> Self {
         Search {
             start: start.clone(),
             goal: goal,
             heuristic,
             next_states,
+            memo_prune: HashMap::new(),
         }
     }
 
-    // TODO: no two moves of the same face in a row
+    fn lower_bound(&self, state: &T) -> u32 {
+        if self.memo_prune.contains_key(state) {
+            return *self.memo_prune.get(state).unwrap();
+        }
+        return (self.heuristic)(state);
+    }
 
     // Finds a single shortest solution
     pub fn search(&mut self, max_bound: u32, last_move: Option<u32>) -> Option<Vec<u32>> {
@@ -43,7 +53,7 @@ impl<'a, T: Clone + PartialEq> Search<'a, T> {
             return Some(Vec::new());
             // } else { return None; }
         }
-        let f = g + (self.heuristic)(state);
+        let f = g + self.lower_bound(state);
         if f > bound {
             return None;
         }
@@ -58,6 +68,7 @@ impl<'a, T: Clone + PartialEq> Search<'a, T> {
                 return Some(v);
             }
         }
+        self.memo_prune.insert(state.clone(), (bound-g)+1);
         return None;
     }
 
@@ -75,7 +86,7 @@ impl<'a, T: Clone + PartialEq> Search<'a, T> {
                 return Vec::new();
             }
         }
-        let f = g + (self.heuristic)(state);
+        let f = g + self.lower_bound(state);
         if f > bound {
             return Vec::new();
         }
@@ -90,6 +101,9 @@ impl<'a, T: Clone + PartialEq> Search<'a, T> {
             for s in r {
                 solutions.push(s);
             }
+        }
+        if solutions.len() == 0 {
+            self.memo_prune.insert(state.clone(), (bound-g)+1);
         }
         return solutions;
     }

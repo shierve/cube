@@ -21,7 +21,7 @@ fn main() {
 fn generateScrambles(n: usize) {
     let scrambler = KociembaScrambler::new();
     for i in 0..n {
-        let scramble = scrambler.generate_scramble(Some(23), Some(1000));
+        let scramble = scrambler.generate_scramble(Some(22), Some(1000));
         println!("Scramble {}: {}", i+1, scramble.to_string());
     }
 }

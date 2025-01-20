@@ -1,5 +1,6 @@
 use std::sync::LazyLock;
 use std::time::Instant;
+use std::hash::Hash;
 use crate::solvers::kociemba::coordinates::*;
 use crate::solvers::kociemba::movetables::*;
 use crate::solvers::kociemba::pruningtables::*;
@@ -15,14 +16,14 @@ pub struct KociembaSolver {
     pruning_tables: KociembaPruningTables,
 }
 
-#[derive(Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Debug, Hash, Eq)]
 pub struct P1State {
     corner_orientation_coord: usize,
     edge_orientation_coord: usize,
     ud_slice_coord: usize,
 }
 
-#[derive(Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Debug, Hash, Eq)]
 pub struct P2State {
     corner_permutation_coord: usize,
     p2_edge_permutation_coord: usize,
@@ -37,6 +38,18 @@ fn alg_from_move_indexes(moves: Vec<u32>) -> Algorithm {
     return alg;
 }
 
+pub fn face_from_index(index: u8) -> Face {
+    return match index {
+        0..=2 => Face::U,
+        3..=5 => Face::R,
+        6..=8 => Face::F,
+        9..=11 => Face::D,
+        12..=14 => Face::L,
+        15..=17 => Face::B,
+        _ => Face::U,
+    };
+}
+
 impl KociembaSolver {
     pub fn new() -> Self {
         return KociembaSolver {
@@ -46,8 +59,8 @@ impl KociembaSolver {
     }
 
     fn p1_h(&self, state: &P1State) -> u32 {
-        let lb1 = self.pruning_tables.corner_orientation_pt.get(combine_coords(state.ud_slice_coord, state.corner_orientation_coord, 495));
-        let lb2 = self.pruning_tables.edge_orientation_pt.get(combine_coords(state.ud_slice_coord, state.edge_orientation_coord, 495));
+        let lb1 = self.pruning_tables.corner_orientation_ud_slice_pt.get(combine_coords(state.ud_slice_coord, state.corner_orientation_coord, 495));
+        let lb2 = self.pruning_tables.edge_orientation_ud_slice_pt.get(combine_coords(state.ud_slice_coord, state.edge_orientation_coord, 495));
         return std::cmp::max(lb1 as u32, lb2 as u32);
     }
 
@@ -55,7 +68,7 @@ impl KociembaSolver {
             let mut states = Vec::new();
             for i in 0..18 {
                 if last_move.is_some() {
-                    if move_from_index(last_move.unwrap() as u8).base == move_from_index(i as u8).base {
+                    if face_from_index(last_move.unwrap() as u8) == face_from_index(i as u8) {
                         states.push(None);
                         continue;
                     }
@@ -70,8 +83,8 @@ impl KociembaSolver {
     }
 
     fn p2_h(&self, state: &P2State) -> u32 { //TODO: combine
-        let lb1 = self.pruning_tables.corner_permutation_pt.get(combine_coords(state.p2_ud_slice_coord, state.corner_permutation_coord, 24));
-        let lb2 = self.pruning_tables.p2_edge_permutation_pt.get(combine_coords(state.p2_ud_slice_coord, state.p2_edge_permutation_coord, 24));
+        let lb1 = self.pruning_tables.corner_permutation_ud_slice_pt.get(combine_coords(state.p2_ud_slice_coord, state.corner_permutation_coord, 24));
+        let lb2 = self.pruning_tables.p2_edge_permutation_ud_slice_pt.get(combine_coords(state.p2_ud_slice_coord, state.p2_edge_permutation_coord, 24));
         return std::cmp::max(lb1 as u32, lb2 as u32);
     }
 
@@ -79,8 +92,8 @@ impl KociembaSolver {
         let mut states = Vec::new();
         for i in 0..18 {
             if last_move.is_some() {
-                if move_from_index(last_move.unwrap() as u8).base == move_from_index(i as u8).base {
-                    states.push(None);
+                if face_from_index(last_move.unwrap() as u8) == face_from_index(i as u8) {
+                        states.push(None);
                     continue;
                 }
             }
@@ -96,11 +109,11 @@ impl KociembaSolver {
         return states;
     }
 
-    fn phase_one_solve(&self, cube: &Cube) -> Algorithm {
+    fn phase_one_solve(&self, edge_perm: &EdgePermutation, corner_perm: &CornerPermutation) -> Algorithm {
         let start = P1State {
-            corner_orientation_coord: get_cube_permutations(cube).1.orientation_coord(),
-            edge_orientation_coord: get_cube_permutations(cube).0.orientation_coord(),
-            ud_slice_coord: get_cube_permutations(cube).0.ud_slice_coordinate(),
+            corner_orientation_coord: corner_perm.orientation_coord(),
+            edge_orientation_coord: edge_perm.orientation_coord(),
+            ud_slice_coord: edge_perm.ud_slice_coordinate(),
         };
         let goal = P1State {
             corner_orientation_coord: 0,
@@ -123,11 +136,11 @@ impl KociembaSolver {
         return alg_from_move_indexes(sol.unwrap());
     }
 
-    fn phase_one_solve_length(&self, cube: &Cube, length: u32) -> Vec<Algorithm> {
+    fn phase_one_solve_length(&self, edge_perm: &EdgePermutation, corner_perm: &CornerPermutation, length: u32) -> Vec<Algorithm> {
         let start = P1State {
-            corner_orientation_coord: get_cube_permutations(cube).1.orientation_coord(),
-            edge_orientation_coord: get_cube_permutations(cube).0.orientation_coord(),
-            ud_slice_coord: get_cube_permutations(cube).0.ud_slice_coordinate(),
+            corner_orientation_coord: corner_perm.orientation_coord(),
+            edge_orientation_coord: edge_perm.orientation_coord(),
+            ud_slice_coord: edge_perm.ud_slice_coordinate(),
         };
         let goal = P1State {
             corner_orientation_coord: 0,
@@ -153,12 +166,20 @@ impl KociembaSolver {
         return algs;
     }
 
-    fn phase_two_solve(&self, cube: &Cube, max_length: u32, phase_one_solution: &Algorithm) -> Algorithm {
-        // 0. validate that phase 1 is solved
-        let (edge_perm, corner_perm) = get_cube_permutations(cube);
-        if edge_perm.orientation_coord() != 0 || corner_perm.orientation_coord() != 0 || edge_perm.ud_slice_coordinate() != 0 {
+    fn phase_two_solve(&self, cube: &mut Cube, max_length: u32, phase_one_solution: &Algorithm, initial_c_perm_coord: &usize) -> Algorithm {
+        
+        // Get corner perm -> prune by max_length
+        let mut c_perm_coord = initial_c_perm_coord.clone();
+        for mv in phase_one_solution.moves.iter() {
+            c_perm_coord = self.move_tables.corner_permutation_mt.get(c_perm_coord, move_index(mv) as u8);
+        } 
+        if self.pruning_tables.corner_permutation_pt.get(c_perm_coord) > max_length as u8 {
             return Algorithm::new();
         }
+        
+        cube.apply_algorithm(phase_one_solution); // TODO: more efficient way to get edge_perm and p2_ud_slice coords
+        let (edge_perm, corner_perm) = get_cube_permutations(&cube);
+
         let start = P2State {
             corner_permutation_coord: corner_perm.permutation_coord(),
             p2_edge_permutation_coord: edge_perm.p2_permutation_coordinate(),
@@ -169,18 +190,14 @@ impl KociembaSolver {
             p2_edge_permutation_coord: 0,
             p2_ud_slice_coord: 0,
         };
-        let h = |state: &P2State| -> u32 {
-            return self.p2_h(state);
-        };
+        let h = |state: &P2State| -> u32 { return self.p2_h(state) };
         let next_states = |state: &P2State, last_move: Option<u32>| -> Vec<Option<P2State>> {
             return self.p2_next(state, last_move);
         };
         let mut search = Search::new(start, goal, Box::new(h), Box::new(next_states));
         let last_move = if phase_one_solution.moves.len() > 0 {
             Some(move_index(&phase_one_solution.moves[phase_one_solution.moves.len()-1]) as u32)
-        } else {
-            None
-        };
+        } else { None };
         let sol = search.search(max_length, last_move);
 
         if sol.is_none() { return Algorithm::new(); }
@@ -193,9 +210,9 @@ impl KociembaSolver {
 
         let mut sol = Solution::new();
         let mut c = cube.clone();
-        let p1_sol = self.phase_one_solve(&c);
-        c.apply_algorithm(&p1_sol);
-        let p2_sol = self.phase_two_solve(&c, 18, &p1_sol);
+        let (edge_perm, corner_perm) = get_cube_permutations(&cube);
+        let p1_sol = self.phase_one_solve(&edge_perm, &corner_perm);
+        let p2_sol = self.phase_two_solve(&mut c, 18, &p1_sol, &corner_perm.permutation_coord());
         let mut min_length = p1_sol.moves.len() + p2_sol.moves.len();
         let mut besta1 = p1_sol;
         let mut besta2 = p2_sol;
@@ -204,7 +221,7 @@ impl KociembaSolver {
             sol.add_phase("Phase 2", &besta2);
             return sol;
         } else {
-            // min_length = length+1;
+            // min_length = length+1; // makes it faster to find sol of length <= length, but won't return intermediate solutions if it runs out of time
         }
 
         let max_p1 = std::cmp::min((besta1.moves.len())+5, 13);
@@ -213,28 +230,22 @@ impl KociembaSolver {
             if i >= min_length { break; }
             if besta1.moves.len() + besta2.moves.len() <= length { break; }
             if start_time.elapsed() >= time_limit { break; }
-            let algs = self.phase_one_solve_length(&cube, i as u32);
+            let algs = self.phase_one_solve_length(&edge_perm, &corner_perm, i as u32); // TODO: start from the already found solution?
             for a in algs {
                 if besta1.moves.len() + besta2.moves.len() <= length { break; }
                 if start_time.elapsed() >= time_limit { break; }
                 if a == besta1 { continue; }
                 let mut c2 = cube.clone();
-                c2.apply_algorithm(&a);
-                if c2.is_solved() {
-                    let mut sol = Solution::new();
-                    sol.add_phase("Phase 1", &a);
-                    sol.add_phase("Phase 2", &Algorithm::new());
-                }
                 if (min_length as i32) - (a.moves.len() as i32) - 1 < 0 { continue; }
                 let max_length = std::cmp::min(min_length - a.moves.len() - 1, 18);
-                let a2 = self.phase_two_solve(&c2, max_length as u32, &a);
+                let a2 = self.phase_two_solve(&mut c2, max_length as u32, &a, &corner_perm.permutation_coord());
                 if a2.moves.len() > 0 {
                     let l = a.moves.len() + a2.moves.len();
-                    if l < min_length { // redundant check
+                    // if l < min_length { // redundant check
                         min_length = l;
                         besta1 = a;
                         besta2 = a2;
-                    }
+                    // }
                 }
             }
         }
@@ -263,7 +274,8 @@ mod tests {
         let solver = KociembaSolver::new();
         let mut cube = Cube::new();
         cube.apply_algorithm(&Algorithm::from_string("R U R' U'"));
-        let alg = solver.phase_one_solve(&cube);
+        let (edge_perm, corner_perm) = get_cube_permutations(&cube);
+        let alg = solver.phase_one_solve(&edge_perm, &corner_perm);
         // assert phase 1 coordinates are 0 after applying the solution
         cube.apply_algorithm(&alg);
         let (edge_perm, corner_perm) = get_cube_permutations(&cube);
@@ -277,8 +289,9 @@ mod tests {
         let solver = KociembaSolver::new();
         let mut cube = Cube::new();
         cube.apply_algorithm(&Algorithm::from_string("R U R' U'"));
-        let alg = solver.phase_one_solve(&cube);
-        let algs = solver.phase_one_solve_length(&cube, alg.moves.len() as u32);
+        let (edge_perm, corner_perm) = get_cube_permutations(&cube);
+        let alg = solver.phase_one_solve(&edge_perm, &corner_perm);
+        let algs = solver.phase_one_solve_length(&edge_perm,&corner_perm, alg.moves.len() as u32);
         for a in algs {
             let mut cube2 = cube.clone();
             cube2.apply_algorithm(&a);
@@ -295,7 +308,8 @@ mod tests {
         let solver = KociembaSolver::new();
         let mut cube = Cube::new();
         cube.apply_algorithm(&Algorithm::from_string("R U R' U' F B2 R2 M2 S"));
-        let alg = solver.phase_one_solve(&cube);
+        let (edge_perm, corner_perm) = get_cube_permutations(&cube);
+        let alg = solver.phase_one_solve(&edge_perm, &corner_perm);
         println!("P1 solution: {}", alg.to_string());
         // assert phase 1 coordinates are 0 after applying the solution
         cube.orientation = (Face::U, Face::F); // TODO: function to transform an algorithm from abs orientation to current orientation / to execute abs algorithm
@@ -312,19 +326,15 @@ mod tests {
         let solver = KociembaSolver::new();
         let mut cube = Cube::new();
         cube.apply_algorithm(&Algorithm::from_string("R U R' L' U' R2 D F B2 R2 F2 L B' U' R2 D' B U2 F D2 F"));
-        let alg = solver.phase_one_solve(&cube);
-        println!("P1 solution: {}", alg.to_string());
-        // assert phase 1 coordinates are 0 after applying the solution
-        cube.orientation = (Face::U, Face::F);
-        cube.apply_algorithm(&alg);
         let (edge_perm, corner_perm) = get_cube_permutations(&cube);
-        assert_eq!(edge_perm.orientation_coord(), 0);
-        assert_eq!(corner_perm.orientation_coord(), 0);
-        assert_eq!(edge_perm.ud_slice_coordinate(), 0);
+        let alg = solver.phase_one_solve(&edge_perm, &corner_perm);
+        println!("P1 solution: {}", alg.to_string());
         // P2
-        let alg2 = solver.phase_two_solve(&cube, 18, &alg);
+        let mut c2 = cube.clone();
+        let alg2 = solver.phase_two_solve(&mut c2, 18, &alg, &corner_perm.permutation_coord());
         println!("P2 solution: {}", alg2.to_string());
         // assert phase 2 coordinates are 0 after applying the solution
+        cube.apply_algorithm(&alg);
         cube.apply_algorithm(&alg2);
         let (edge_perm, corner_perm) = get_cube_permutations(&cube);
         assert_eq!(corner_perm.permutation_coord(), 0);

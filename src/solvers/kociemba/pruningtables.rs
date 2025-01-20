@@ -6,11 +6,12 @@ pub static PRUNING_TABLES: LazyLock<KociembaPruningTables> = LazyLock::new(|| Ko
 #[derive(Debug, Clone, PartialEq)]
 pub struct KociembaPruningTables {
     // Phase 1
-    pub corner_orientation_pt:  PruningTable<{2187 * 495}>,
-    pub edge_orientation_pt:    PruningTable<{2048 * 495}>,
+    pub corner_orientation_ud_slice_pt:  PruningTable<{2187 * 495}>,
+    pub edge_orientation_ud_slice_pt:    PruningTable<{2048 * 495}>,
     // Phase 2
-    pub corner_permutation_pt:  PruningTable<{40320 * 24}>,
-    pub p2_edge_permutation_pt: PruningTable<{40320 * 24}>,
+    pub corner_permutation_ud_slice_pt:  PruningTable<{40320 * 24}>,
+    pub corner_permutation_pt:  PruningTable<40320>,
+    pub p2_edge_permutation_ud_slice_pt: PruningTable<{40320 * 24}>,
 }
 
 pub fn combine_coords(c1: usize, c2: usize, s1: usize) -> usize{
@@ -23,7 +24,7 @@ pub fn uncombine_coords(coord: usize, s1: usize) -> (usize, usize) {
 
 impl KociembaPruningTables {
     pub fn new(move_tables: &KociembaMoveTables) -> Self {
-        let corner_orientation_pt: PruningTable<{2187 * 495}> = PruningTable::generate(
+        let corner_orientation_ud_slice_pt: PruningTable<{2187 * 495}> = PruningTable::generate(
             |index: usize, mindex: usize| -> usize {
                 let (c1, c2) = uncombine_coords(index, 495);
                 let corner_coord = move_tables.corner_orientation_mt.get(c2, mindex as u8);
@@ -32,7 +33,7 @@ impl KociembaPruningTables {
             },
             P1_MOVES.to_vec(),
         );
-        let edge_orientation_pt: PruningTable<{2048 * 495}> = PruningTable::generate(
+        let edge_orientation_ud_slice_pt: PruningTable<{2048 * 495}> = PruningTable::generate(
             |index: usize, mindex: usize| -> usize {
                 let (c1, c2) = uncombine_coords(index, 495);
                 let edge_coord = move_tables.edge_orientation_mt.get(c2, mindex as u8);
@@ -41,7 +42,7 @@ impl KociembaPruningTables {
             },
             P1_MOVES.to_vec(),
         );
-        let corner_permutation_pt: PruningTable<{40320 * 24}> = PruningTable::generate(
+        let corner_permutation_ud_slice_pt: PruningTable<{40320 * 24}> = PruningTable::generate(
             |index: usize, mindex: usize| -> usize {
                 let (c1, c2) = uncombine_coords(index, 24);
                 let corner_coord = move_tables.corner_permutation_mt.get(c2, mindex as u8);
@@ -50,7 +51,13 @@ impl KociembaPruningTables {
             },
             P2_MOVES.to_vec(),
         );
-        let p2_edge_permutation_pt: PruningTable<{40320 * 24}> = PruningTable::generate(
+        let corner_permutation_pt: PruningTable<40320> = PruningTable::generate(
+            |index: usize, mindex: usize| -> usize {
+                return move_tables.corner_permutation_mt.get(index, mindex as u8);
+            },
+            P2_MOVES.to_vec(),
+        );
+        let p2_edge_permutation_ud_slice_pt: PruningTable<{40320 * 24}> = PruningTable::generate(
             |index: usize, mindex: usize| -> usize {
                 let (c1, c2) = uncombine_coords(index, 24);
                 let edge_coord = move_tables.p2_edge_permutation_mt.get(c2, mindex as u8);
@@ -60,10 +67,11 @@ impl KociembaPruningTables {
             P2_MOVES.to_vec(),
         );
         return KociembaPruningTables {
-            corner_orientation_pt,
-            edge_orientation_pt,
+            corner_orientation_ud_slice_pt,
+            edge_orientation_ud_slice_pt,
+            corner_permutation_ud_slice_pt,
             corner_permutation_pt,
-            p2_edge_permutation_pt,
+            p2_edge_permutation_ud_slice_pt,
         };
     }
 }
@@ -157,7 +165,7 @@ mod tests {
         for i in 0..2187 {
             for j in 0..495 {
                 let coord = combine_coords(j, i, 495);
-                let lb = (&*PRUNING_TABLES).corner_orientation_pt.get(coord);
+                let lb = (&*PRUNING_TABLES).corner_orientation_ud_slice_pt.get(coord);
                 assert!(lb <= 12, "coord: {}, lb: {}", coord, lb);  
             }
         }
@@ -165,7 +173,7 @@ mod tests {
         for i in 0..2048 {
             for j in 0..495 {
                 let coord = combine_coords(j, i, 495);
-                let lb = (&*PRUNING_TABLES).edge_orientation_pt.get(coord);
+                let lb = (&*PRUNING_TABLES).edge_orientation_ud_slice_pt.get(coord);
                 assert!(lb <= 12, "coord: {}, lb: {}", coord, lb);
             }
         }
@@ -173,7 +181,7 @@ mod tests {
         for i in 0..40320 {
             for j in 0..24 {
                 let coord = combine_coords(j, i, 24);
-                let lb = (&*PRUNING_TABLES).corner_permutation_pt.get(coord);
+                let lb = (&*PRUNING_TABLES).corner_permutation_ud_slice_pt.get(coord);
                 assert!(lb <= 18, "coord: {}, lb: {}", coord, lb);
             }
         }   
@@ -181,7 +189,7 @@ mod tests {
         for i in 0..40320 {
             for j in 0..24 {
                 let coord = combine_coords(j, i, 24);
-                let lb = (&*PRUNING_TABLES).p2_edge_permutation_pt.get(coord);
+                let lb = (&*PRUNING_TABLES).p2_edge_permutation_ud_slice_pt.get(coord);
                 assert!(lb <= 18, "coord: {}, lb: {}", coord, lb);
             }
         }
