@@ -153,7 +153,7 @@ impl KociembaSolver {
         return algs;
     }
 
-    fn phase_two_solve(&self, cube: &Cube, max_length: u32) -> Algorithm {
+    fn phase_two_solve(&self, cube: &Cube, max_length: u32, phase_one_solution: &Algorithm) -> Algorithm {
         // 0. validate that phase 1 is solved
         let (edge_perm, corner_perm) = get_cube_permutations(cube);
         if edge_perm.orientation_coord() != 0 || corner_perm.orientation_coord() != 0 || edge_perm.ud_slice_coordinate() != 0 {
@@ -176,7 +176,12 @@ impl KociembaSolver {
             return self.p2_next(state, last_move);
         };
         let mut search = Search::new(start, goal, Box::new(h), Box::new(next_states));
-        let sol = search.search(max_length, None); // TODO: pass last move from phase 1 here
+        let last_move = if phase_one_solution.moves.len() > 0 {
+            Some(move_index(&phase_one_solution.moves[phase_one_solution.moves.len()-1]) as u32)
+        } else {
+            None
+        };
+        let sol = search.search(max_length, last_move);
 
         if sol.is_none() { return Algorithm::new(); }
         return alg_from_move_indexes(sol.unwrap());
@@ -190,7 +195,7 @@ impl KociembaSolver {
         let mut c = cube.clone();
         let p1_sol = self.phase_one_solve(&c);
         c.apply_algorithm(&p1_sol);
-        let p2_sol = self.phase_two_solve(&c, 18);
+        let p2_sol = self.phase_two_solve(&c, 18, &p1_sol);
         let mut min_length = p1_sol.moves.len() + p2_sol.moves.len();
         let mut besta1 = p1_sol;
         let mut besta2 = p2_sol;
@@ -222,7 +227,7 @@ impl KociembaSolver {
                 }
                 if (min_length as i32) - (a.moves.len() as i32) - 1 < 0 { continue; }
                 let max_length = std::cmp::min(min_length - a.moves.len() - 1, 18);
-                let a2 = self.phase_two_solve(&c2, max_length as u32);
+                let a2 = self.phase_two_solve(&c2, max_length as u32, &a);
                 if a2.moves.len() > 0 {
                     let l = a.moves.len() + a2.moves.len();
                     if l < min_length { // redundant check
@@ -317,7 +322,7 @@ mod tests {
         assert_eq!(corner_perm.orientation_coord(), 0);
         assert_eq!(edge_perm.ud_slice_coordinate(), 0);
         // P2
-        let alg2 = solver.phase_two_solve(&cube, 18);
+        let alg2 = solver.phase_two_solve(&cube, 18, &alg);
         println!("P2 solution: {}", alg2.to_string());
         // assert phase 2 coordinates are 0 after applying the solution
         cube.apply_algorithm(&alg2);

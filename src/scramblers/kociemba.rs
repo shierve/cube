@@ -1,5 +1,3 @@
-use std::time::Instant;
-use rand::Rng;
 use crate::scramblers::scrambler::*;
 use crate::solvers::kociemba::solver::*;
 use crate::cube::*;
