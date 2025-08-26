@@ -27,6 +27,7 @@ pub fn get_cube_permutations(cube: &Cube) -> (EdgePermutation, CornerPermutation
     return (EdgePermutation { edges, orientations: edge_orientations }, CornerPermutation { corners, orientations: corner_orientations });
 }
 
+// TODO: declare move permutations, and apply algorithm by multiplying permutations before phase 2 search
 fn edge_perm_mult(a: &EdgePermutation, b: &EdgePermutation) -> EdgePermutation {
     let mut result = EdgePermutation {
         edges: [0; 12],

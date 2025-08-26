@@ -60,18 +60,9 @@ impl Edge {
 
     pub fn from_index(i: usize) -> Edge {
         match i {
-            0 => Edge::UR,
-            1 => Edge::UF,
-            2 => Edge::UL,
-            3 => Edge::UB,
-            4 => Edge::DR,
-            5 => Edge::DF,
-            6 => Edge::DL,
-            7 => Edge::DB,
-            8 => Edge::FR,
-            9 => Edge::FL,
-            10 => Edge::BL,
-            11 => Edge::BR,
+            0 => Edge::UR, 1 => Edge::UF, 2 => Edge::UL, 3 => Edge::UB,
+            4 => Edge::DR, 5 => Edge::DF, 6 => Edge::DL, 7 => Edge::DB,
+            8 => Edge::FR, 9 => Edge::FL, 10 => Edge::BL, 11 => Edge::BR,
             _ => Edge::UR,
         }
     }
@@ -82,18 +73,9 @@ impl Edge {
 
     pub fn string(&self) -> String {
         match self {
-            Edge::UR => "UR",
-            Edge::UF => "UF",
-            Edge::UL => "UL",
-            Edge::UB => "UB",
-            Edge::DR => "DR",
-            Edge::DF => "DF",
-            Edge::DL => "DL",
-            Edge::DB => "DB",
-            Edge::FR => "FR",
-            Edge::FL => "FL",
-            Edge::BL => "BL",
-            Edge::BR => "BR",
+            Edge::UR => "UR", Edge::UF => "UF", Edge::UL => "UL", Edge::UB => "UB",
+            Edge::DR => "DR", Edge::DF => "DF", Edge::DL => "DL", Edge::DB => "DB",
+            Edge::FR => "FR", Edge::FL => "FL", Edge::BL => "BL", Edge::BR => "BR",
         }.to_string()
     }
 
