@@ -15,7 +15,7 @@ impl KociembaScrambler {
 
     fn get_scramble(&self, length: Option<usize>, max_time_ms: Option<usize>) -> Algorithm {
         let cube = Cube::random();
-        let alg = (&*KOCIEMBA_SOLVER).solve(&cube, length, max_time_ms);
+        let alg = KOCIEMBA_SOLVER.solve(&cube, length, max_time_ms).expect("random cubes are solvable");
         return alg.solution.reverse();
     }
 }

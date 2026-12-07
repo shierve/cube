@@ -48,8 +48,10 @@ impl Solution {
 }
 
 pub trait Solver {
-    // length: If a solution is found of length <= length, the search stops
-    // max_time_ms: Maximum time in milliseconds to search for a solution
-    // The solution could be > length if the max_time is reached before finding a solution of length <= length
-    fn solve(&self, cube: &Cube, length: Option<usize>, max_time_ms: Option<usize>) -> Solution;
+    /// Solves `cube`, or returns `None` if it cannot be solved.
+    ///
+    /// - `length`: the search stops as soon as a solution of at most this length is found.
+    /// - `max_time_ms`: maximum time to search for a solution. If it runs out, the best
+    ///   solution found so far is returned, which may be longer than `length`.
+    fn solve(&self, cube: &Cube, length: Option<usize>, max_time_ms: Option<usize>) -> Option<Solution>;
 }

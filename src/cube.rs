@@ -889,6 +889,15 @@ impl Cube {
         }
     }
 
+    /// Inverse of `face_abs`: the face which, in the cube's current orientation,
+    /// is at the absolute face `abs`.
+    pub fn face_rel(&self, abs: Face) -> Face {
+        [Face::U, Face::R, Face::F, Face::D, Face::L, Face::B]
+            .into_iter()
+            .find(|&f| self.face_abs(f) == abs)
+            .expect("face_abs is a bijection for a valid orientation")
+    }
+
     // Translates an edge slot to the equivalent slot in the standard orientation
     fn edge_slot_abs(&self, slot: Edge) -> Edge {
         let [f1, f2] = slot.faces();

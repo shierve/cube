@@ -30,7 +30,7 @@ fn randomSolution() {
     let solver = KociembaSolver::new();
     let c = Cube::random();
     println!("Random Cube: {}", c.to_string());
-    let sol = solver.solve(&c, Some(20), Some(500));
+    let sol = solver.solve(&c, Some(20), Some(500)).expect("random cubes are solvable");
     println!("Solution length: {}", sol.solution.moves.len());
     println!("{}", sol.to_string());
 }
@@ -53,7 +53,7 @@ fn benchmark() {
         c.apply_algorithm(&Algorithm::from_string(scr));
         println!("Scramble: {}", scr);
         let start_time = Instant::now();
-        let solution = solver.solve(&c, Some(21), Some(10000));
+        let solution = solver.solve(&c, Some(21), Some(10000)).expect("scrambles are solvable");
         println!("Solution time: {:?}ms", start_time.elapsed().as_millis());
         println!("Solution length: {}", solution.solution.moves.len());
         println!("Solution: {}", solution.solution.to_string());

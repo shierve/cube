@@ -31,7 +31,7 @@ impl KociembaPruningTables {
                 let ud_coord = move_tables.ud_slice_mt.get(c1, mindex as u8);
                 return combine_coords(ud_coord, corner_coord, 495);
             },
-            P1_MOVES.to_vec(),
+            &P1_MOVES,
         );
         let edge_orientation_ud_slice_pt: PruningTable<{2048 * 495}> = PruningTable::generate(
             |index: usize, mindex: usize| -> usize {
@@ -40,7 +40,7 @@ impl KociembaPruningTables {
                 let ud_coord = move_tables.ud_slice_mt.get(c1, mindex as u8);
                 return combine_coords(ud_coord, edge_coord, 495);
             },
-            P1_MOVES.to_vec(),
+            &P1_MOVES,
         );
         let corner_permutation_ud_slice_pt: PruningTable<{40320 * 24}> = PruningTable::generate(
             |index: usize, mindex: usize| -> usize {
@@ -49,13 +49,13 @@ impl KociembaPruningTables {
                 let ud_coord = move_tables.p2_ud_slice_mt.get(c1, mindex as u8);
                 return combine_coords(ud_coord, corner_coord, 24);
             },
-            P2_MOVES.to_vec(),
+            &P2_MOVES,
         );
         let corner_permutation_pt: PruningTable<40320> = PruningTable::generate(
             |index: usize, mindex: usize| -> usize {
                 return move_tables.corner_permutation_mt.get(index, mindex as u8);
             },
-            P2_MOVES.to_vec(),
+            &P2_MOVES,
         );
         let p2_edge_permutation_ud_slice_pt: PruningTable<{40320 * 24}> = PruningTable::generate(
             |index: usize, mindex: usize| -> usize {
@@ -64,7 +64,7 @@ impl KociembaPruningTables {
                 let ud_coord = move_tables.p2_ud_slice_mt.get(c1, mindex as u8);
                 return combine_coords(ud_coord, edge_coord, 24);
             },
-            P2_MOVES.to_vec(),
+            &P2_MOVES,
         );
         return KociembaPruningTables {
             corner_orientation_ud_slice_pt,
@@ -99,26 +99,32 @@ impl<const S: usize> PruningTable<S> {
         self.depth[index] = value;
     }
 
-    pub fn generate(make_move: impl Fn(usize, usize) -> usize, moves: Vec<u8>) -> Self {
+    /// Fills the table with the exact distance of every coordinate to the solved
+    /// coordinate 0, one depth at a time. `make_move` must be closed under inverses
+    /// (every move's inverse is also in `moves`), so that distances are symmetric.
+    ///
+    /// While less than half the table is filled, the next depth is found by expanding
+    /// the current one (forward). After that, it is cheaper to check, for every empty
+    /// entry, whether one of its neighbours is at the current depth (backward).
+    pub fn generate(make_move: impl Fn(usize, usize) -> usize, moves: &[u8]) -> Self {
         let mut table = PruningTable::new();
-        let mut filled: usize = 0;
         table.set(0, 0);
-        filled += 1;
-        // First move applied only to the solved state
-        for j in moves.clone() {
-            let next = make_move(0, j as usize);
-            if table.get(next) == EMPTY {
-                table.set(next, 1);
-                filled += 1;
-            }
-        }
-        // Fill in values by forward search
-        let mut depth: u8 = 1;
-        while filled < (S/2) {
-            for i in 1..S {
-                if table.get(i) == depth && depth < EMPTY {
-                    for j in moves.clone() {
-                        let next = make_move(i, j as usize);
+        let mut filled: usize = 1;
+        let mut depth: u8 = 0;
+        while filled < S {
+            let filled_before = filled;
+            let backward = filled > S / 2;
+            for i in 0..S {
+                if backward {
+                    if table.get(i) == EMPTY
+                        && moves.iter().any(|&m| table.get(make_move(i, m as usize)) == depth)
+                    {
+                        table.set(i, depth + 1);
+                        filled += 1;
+                    }
+                } else if table.get(i) == depth {
+                    for &m in moves {
+                        let next = make_move(i, m as usize);
                         if table.get(next) == EMPTY {
                             table.set(next, depth + 1);
                             filled += 1;
@@ -126,30 +132,10 @@ impl<const S: usize> PruningTable<S> {
                     }
                 }
             }
+            assert!(filled > filled_before, "some coordinates are unreachable");
             depth += 1;
         }
-        // Fill in remaining values by reverse search
-        while filled < S {
-            for i in 0..S {
-                if table.get(i) == EMPTY {
-                    let mut mind = EMPTY;
-                    for j in moves.clone() {
-                        let next = make_move(i, j as usize);
-                        let d = table.get(next);
-                        if d != 100 {
-                            mind = std::cmp::min(mind, d + 1);
-                        }
-                    }
-                    if mind < EMPTY {
-                        table.set(i, mind);
-                        filled += 1;
-                    }
-                }
-            }
-            depth += 1;
-        }
-        // println!("Pruning table of size {} generated", S);
-        return table;
+        table
     }
 }
 
@@ -159,39 +145,53 @@ impl<const S: usize> PruningTable<S> {
 mod tests {
     use super::*;
 
+    use std::collections::VecDeque;
+
+    /// Exact distances computed with a plain breadth-first search.
+    fn bfs(size: usize, moves: &[u8], make_move: impl Fn(usize, usize) -> usize) -> Vec<u8> {
+        let mut dist = vec![EMPTY; size];
+        dist[0] = 0;
+        let mut queue = VecDeque::from([0]);
+        while let Some(i) = queue.pop_front() {
+            for &m in moves {
+                let next = make_move(i, m as usize);
+                if dist[next] == EMPTY {
+                    dist[next] = dist[i] + 1;
+                    queue.push_back(next);
+                }
+            }
+        }
+        dist
+    }
+
+    fn assert_exact<const S: usize>(table: &PruningTable<S>, moves: &[u8], make_move: impl Fn(usize, usize) -> usize) {
+        let exact = bfs(S, moves, make_move);
+        let wrong = (0..S).filter(|&i| table.get(i) != exact[i]).count();
+        assert_eq!(wrong, 0, "{wrong} entries differ from the exact distance");
+    }
+
     #[test]
-    fn test_prune_tables() {
-        // corner_orientation_pt
-        for i in 0..2187 {
-            for j in 0..495 {
-                let coord = combine_coords(j, i, 495);
-                let lb = (&*PRUNING_TABLES).corner_orientation_ud_slice_pt.get(coord);
-                assert!(lb <= 12, "coord: {}, lb: {}", coord, lb);  
-            }
-        }
-        // edge_orientation_pt
-        for i in 0..2048 {
-            for j in 0..495 {
-                let coord = combine_coords(j, i, 495);
-                let lb = (&*PRUNING_TABLES).edge_orientation_ud_slice_pt.get(coord);
-                assert!(lb <= 12, "coord: {}, lb: {}", coord, lb);
-            }
-        }
-        // corner_permutation_pt
-        for i in 0..40320 {
-            for j in 0..24 {
-                let coord = combine_coords(j, i, 24);
-                let lb = (&*PRUNING_TABLES).corner_permutation_ud_slice_pt.get(coord);
-                assert!(lb <= 18, "coord: {}, lb: {}", coord, lb);
-            }
-        }   
-        // p2_edge_permutation_pt
-        for i in 0..40320 {
-            for j in 0..24 {
-                let coord = combine_coords(j, i, 24);
-                let lb = (&*PRUNING_TABLES).p2_edge_permutation_ud_slice_pt.get(coord);
-                assert!(lb <= 18, "coord: {}, lb: {}", coord, lb);
-            }
-        }
+    fn pruning_tables_are_exact() {
+        // Regression: the backward fill used to overestimate some distances, which
+        // made the heuristic inadmissible.
+        let mt = &*MOVE_TABLES;
+        let pt = &*PRUNING_TABLES;
+        assert_exact(&pt.corner_orientation_ud_slice_pt, &P1_MOVES, |i, m| {
+            let (u, c) = uncombine_coords(i, 495);
+            combine_coords(mt.ud_slice_mt.get(u, m as u8), mt.corner_orientation_mt.get(c, m as u8), 495)
+        });
+        assert_exact(&pt.edge_orientation_ud_slice_pt, &P1_MOVES, |i, m| {
+            let (u, e) = uncombine_coords(i, 495);
+            combine_coords(mt.ud_slice_mt.get(u, m as u8), mt.edge_orientation_mt.get(e, m as u8), 495)
+        });
+        assert_exact(&pt.corner_permutation_ud_slice_pt, &P2_MOVES, |i, m| {
+            let (u, c) = uncombine_coords(i, 24);
+            combine_coords(mt.p2_ud_slice_mt.get(u, m as u8), mt.corner_permutation_mt.get(c, m as u8), 24)
+        });
+        assert_exact(&pt.corner_permutation_pt, &P2_MOVES, |i, m| mt.corner_permutation_mt.get(i, m as u8));
+        assert_exact(&pt.p2_edge_permutation_ud_slice_pt, &P2_MOVES, |i, m| {
+            let (u, e) = uncombine_coords(i, 24);
+            combine_coords(mt.p2_ud_slice_mt.get(u, m as u8), mt.p2_edge_permutation_mt.get(e, m as u8), 24)
+        });
     }
 }

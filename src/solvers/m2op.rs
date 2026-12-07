@@ -114,11 +114,9 @@ impl M2OPSolver {
 }
     
 impl Solver for M2OPSolver {
-    fn solve(&self, cube: &Cube, length: Option<usize>, max_time_ms: Option<usize>) -> Solution {
-        let length = length.unwrap_or(0);
-        let max_time_ms = max_time_ms.unwrap_or(1000);
+    fn solve(&self, _cube: &Cube, _length: Option<usize>, _max_time_ms: Option<usize>) -> Option<Solution> {
         // TODO: memo -> execute
-        return Solution::new();
+        None
     }
 }
 
