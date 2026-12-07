@@ -1,71 +1,47 @@
-mod utils;
-mod cube;
-mod algorithm;
-mod solvers;
-mod scramblers;
+//! Benchmarks the Kociemba solver on a fixed set of scrambles.
+
 use std::time::Instant;
-use crate::cube::*;
-use crate::algorithm::*;
-use crate::solvers::kociemba::solver::*;
-use crate::solvers::solver::*;
-use crate::scramblers::kociemba::*;
-use crate::scramblers::scrambler::*;
+
+use cube::solvers::kociemba::solver::KociembaSolver;
+use cube::solvers::solver::Solver;
+use cube::{Algorithm, Cube};
+
+const SCRAMBLES: [&str; 6] = [
+    "R U R' L' U' R2 D F B2 R2 F2 L B' U' R2 D' B U2 F D",
+    "D' B2 U F2 D' L2 R2 U' R2 D' B2 U2 R2 L' U L2 B' F' U' F L2 R U'",
+    "F2 U' B2 D B2 D2 F2 R2 B2 F2 D B2 D L2 U' L' B' F2 D' B D2 L' B2 R2 U2",
+    "B2 D' F2 U' B2 F2 D R2 U R2 D2 L2 U' F' L D' R' B U' R2 U' B F'",
+    "L2 R2 U' R2 U F2 D' L2 F2 D' B2 U2 B' R D' L' D L U' F R D'",
+    "F2 D' F2 L2 D' L2 B2 U2 F2 R2 D F2 R2 U' F' L' B D U2 B' R' U2",
+];
+
+/// Stop at the first solution of at most this many moves.
+const TARGET_LENGTH: usize = 20;
+const TIME_LIMIT_MS: usize = 10_000;
 
 fn main() {
-    // generateScrambles(10);
-    // randomSolution();
-    benchmark();
-}
-
-// Generate n scrambles and print them
-fn generateScrambles(n: usize) {
-    let scrambler = KociembaScrambler::new();
-    for i in 0..n {
-        let scramble = scrambler.generate_scramble(Some(22), Some(1000));
-        println!("Scramble {}: {}", i+1, scramble.to_string());
-    }
-}
-
-fn randomSolution() {
+    let start = Instant::now();
     let solver = KociembaSolver::new();
-    let c = Cube::random();
-    println!("Random Cube: {}", c.to_string());
-    let sol = solver.solve(&c, Some(20), Some(500)).expect("random cubes are solvable");
-    println!("Solution length: {}", sol.solution.moves.len());
-    println!("{}", sol.to_string());
-}
+    println!("Built lookup tables in {} ms", start.elapsed().as_millis());
 
-fn benchmark() {
-    let solver = KociembaSolver::new();
-    let scrambles = vec![
-        "R U R' L' U' R2 D F B2 R2 F2 L B' U' R2 D' B U2 F D",
-        "D' B2 U F2 D' L2 R2 U' R2 D' B2 U2 R2 L' U L2 B' F' U' F L2 R U'",
-        "F2 U' B2 D B2 D2 F2 R2 B2 F2 D B2 D L2 U' L' B' F2 D' B D2 L' B2 R2 U2",
-        "B2 D' F2 U' B2 F2 D R2 U R2 D2 L2 U' F' L D' R' B U' R2 U' B F'",
-        "L2 R2 U' R2 U F2 D' L2 F2 D' B2 U2 B' R D' L' D L U' F R D'",
-        "F2 D' F2 L2 D' L2 B2 U2 F2 R2 D F2 R2 U' F' L' B D U2 B' R' U2"
-        ];
-    let mut times = Vec::new();
-        
-    for scr in scrambles {
-        println!("----------------------------------------");
-        let mut c = Cube::new();
-        c.apply_algorithm(&Algorithm::from_string(scr));
-        println!("Scramble: {}", scr);
-        let start_time = Instant::now();
-        let solution = solver.solve(&c, Some(21), Some(10000)).expect("scrambles are solvable");
-        println!("Solution time: {:?}ms", start_time.elapsed().as_millis());
-        println!("Solution length: {}", solution.solution.moves.len());
-        println!("Solution: {}", solution.solution.to_string());
-        times.push(start_time.elapsed().as_millis());
+    let mut total_ms = 0;
+    for scramble in SCRAMBLES {
+        let mut cube = Cube::new();
+        cube.apply_algorithm(&Algorithm::from_string(scramble));
+
+        let start = Instant::now();
+        let solution = solver
+            .solve(&cube, Some(TARGET_LENGTH), Some(TIME_LIMIT_MS))
+            .expect("scrambles are solvable");
+        let elapsed = start.elapsed().as_millis();
+        total_ms += elapsed;
+
+        println!("Scramble: {scramble}");
+        println!(
+            "Solution: {} ({} moves, {elapsed} ms)\n",
+            solution.solution,
+            solution.solution.moves.len()
+        );
     }
-    println!("Average time: {:?}ms", times.iter().sum::<u128>() / times.len() as u128);
-}
-
-fn cubeInput() {
-    // let cube = Cube::from_string("GWRBRRBRG RBOYGGRGR WWWGGBOBW GWBRBGYYG WOYOYOOYW WOORYYBWW".to_owned(), Cube::STANDARD_COLOR_SCHEME);
-    // println!("{}", cube.to_string());
-    // println!("{}", cube.debug());
-
-    // c.apply_algorithm(&Algorithm::from_string("(R U R' U') (R' F R2 U') R' U' (R U R' F')")); // T perm
+    println!("Average time: {} ms", total_ms / SCRAMBLES.len() as u128);
 }

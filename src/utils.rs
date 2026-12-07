@@ -4,7 +4,9 @@ pub enum Either<L, R> {
     Right(R),
 }
 
-pub const LOWFACTS: [usize; 13] = [1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800, 39916800, 479001600];
+pub const LOWFACTS: [usize; 13] = [
+    1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800, 39916800, 479001600,
+];
 
 pub fn fact(n: usize) -> usize {
     if n <= 12 {
@@ -14,10 +16,10 @@ pub fn fact(n: usize) -> usize {
     for i in 2..n {
         f *= i;
     }
-    return f;
+    f
 }
 
-pub fn choose(n: usize, k: usize)  -> usize {
+pub fn choose(n: usize, k: usize) -> usize {
     if (k == 0) || (k == n) {
         return 1;
     }
@@ -25,5 +27,5 @@ pub fn choose(n: usize, k: usize)  -> usize {
     for i in 1..k {
         num *= n - i;
     }
-    return num / fact(k);
+    num / fact(k)
 }

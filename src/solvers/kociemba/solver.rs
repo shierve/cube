@@ -110,8 +110,16 @@ impl KociembaSolver {
 
     fn p1_h(&self, s: &P1State) -> usize {
         let pt = self.pruning_tables;
-        let a = pt.corner_orientation_ud_slice_pt.get(combine_coords(s.ud_slice, s.corner_orientation, 495));
-        let b = pt.edge_orientation_ud_slice_pt.get(combine_coords(s.ud_slice, s.edge_orientation, 495));
+        let a = pt.corner_orientation_ud_slice_pt.get(combine_coords(
+            s.ud_slice,
+            s.corner_orientation,
+            UD_SLICE_POSITIONS,
+        ));
+        let b = pt.edge_orientation_ud_slice_pt.get(combine_coords(
+            s.ud_slice,
+            s.edge_orientation,
+            UD_SLICE_POSITIONS,
+        ));
         a.max(b) as usize
     }
 
@@ -126,8 +134,16 @@ impl KociembaSolver {
 
     fn p2_h(&self, s: &P2State) -> usize {
         let pt = self.pruning_tables;
-        let a = pt.corner_permutation_ud_slice_pt.get(combine_coords(s.ud_slice, s.corner_permutation, 24));
-        let b = pt.p2_edge_permutation_ud_slice_pt.get(combine_coords(s.ud_slice, s.edge_permutation, 24));
+        let a = pt.corner_permutation_ud_slice_pt.get(combine_coords(
+            s.ud_slice,
+            s.corner_permutation,
+            P2_UD_SLICE_PERMUTATIONS,
+        ));
+        let b = pt.p2_edge_permutation_ud_slice_pt.get(combine_coords(
+            s.ud_slice,
+            s.edge_permutation,
+            P2_UD_SLICE_PERMUTATIONS,
+        ));
         a.max(b) as usize
     }
 
@@ -157,7 +173,9 @@ struct TwoPhaseSearch<'a> {
 
 impl<'a> TwoPhaseSearch<'a> {
     fn best_length(&self) -> usize {
-        self.best.as_ref().map_or(usize::MAX, |(a, b)| a.len() + b.len())
+        self.best
+            .as_ref()
+            .map_or(usize::MAX, |(a, b)| a.len() + b.len())
     }
 
     /// The time limit only applies once a solution has been found, so that a
@@ -261,7 +279,10 @@ impl<'a> TwoPhaseSearch<'a> {
                 Some(&prev) => is_canonical(Some(prev), m),
                 // Opposite faces are not reordered across the phase boundary: the
                 // phase-1 part must end in a quarter turn, which fixes the order.
-                None => self.p1_path.last().is_none_or(|&prev| face_of(prev) != face_of(m)),
+                None => self
+                    .p1_path
+                    .last()
+                    .is_none_or(|&prev| face_of(prev) != face_of(m)),
             };
             if !allowed {
                 continue;
@@ -292,7 +313,12 @@ impl Solver for KociembaSolver {
     ///
     /// The solution is given in the cube's current orientation. Returns `None` if
     /// the cube is not solvable.
-    fn solve(&self, cube: &Cube, length: Option<usize>, max_time_ms: Option<usize>) -> Option<Solution> {
+    fn solve(
+        &self,
+        cube: &Cube,
+        length: Option<usize>,
+        max_time_ms: Option<usize>,
+    ) -> Option<Solution> {
         if !cube.is_solvable() {
             return None;
         }
@@ -337,7 +363,11 @@ mod tests {
     fn assert_solves(cube: &Cube, solution: &Solution) {
         let mut c = *cube;
         c.apply_algorithm(&solution.solution);
-        assert!(c.is_solved(), "{} does not solve the cube", solution.solution.to_string());
+        assert!(
+            c.is_solved(),
+            "{} does not solve the cube",
+            solution.solution
+        );
     }
 
     #[test]
@@ -363,7 +393,9 @@ mod tests {
 
     #[test]
     fn solved_cube_needs_no_moves() {
-        let solution = KociembaSolver::new().solve(&Cube::new(), None, Some(100)).unwrap();
+        let solution = KociembaSolver::new()
+            .solve(&Cube::new(), None, Some(100))
+            .unwrap();
         assert!(solution.solution.moves.is_empty());
     }
 
@@ -371,7 +403,9 @@ mod tests {
     fn unsolvable_cube_has_no_solution() {
         let mut cube = Cube::new();
         cube.edges[0].oriented = false;
-        assert!(KociembaSolver::new().solve(&cube, None, Some(100)).is_none());
+        assert!(KociembaSolver::new()
+            .solve(&cube, None, Some(100))
+            .is_none());
     }
 
     #[test]
@@ -382,7 +416,9 @@ mod tests {
             let mut cube = Cube::new();
             let alg = Algorithm::from_string(scramble);
             cube.apply_algorithm(&alg);
-            let solution = solver.solve(&cube, Some(alg.moves.len()), Some(10_000)).unwrap();
+            let solution = solver
+                .solve(&cube, Some(alg.moves.len()), Some(10_000))
+                .unwrap();
             assert_solves(&cube, &solution);
             assert_eq!(solution.solution.moves.len(), alg.moves.len(), "{scramble}");
         }
@@ -393,12 +429,22 @@ mod tests {
         // Regression: rotations and slice moves change the cube's orientation, which
         // used to give wrong solutions and could take minutes.
         let solver = KociembaSolver::new();
-        for scramble in ["R U F x", "R U F M", "R U F y2 L", "R U F S E", "x y R U2 z' F' B"] {
+        for scramble in [
+            "R U F x",
+            "R U F M",
+            "R U F y2 L",
+            "R U F S E",
+            "x y R U2 z' F' B",
+        ] {
             let mut cube = Cube::new();
             cube.apply_algorithm(&Algorithm::from_string(scramble));
             let start = Instant::now();
             let solution = solver.solve(&cube, Some(20), Some(500)).unwrap();
-            assert!(start.elapsed() < Duration::from_secs(2), "{scramble} took {:?}", start.elapsed());
+            assert!(
+                start.elapsed() < Duration::from_secs(2),
+                "{scramble} took {:?}",
+                start.elapsed()
+            );
             assert_solves(&cube, &solution);
         }
     }

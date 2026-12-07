@@ -1,84 +1,93 @@
 use crate::solvers::kociemba::movetables::*;
 use std::sync::LazyLock;
 
-pub static PRUNING_TABLES: LazyLock<KociembaPruningTables> = LazyLock::new(|| KociembaPruningTables::new(&*MOVE_TABLES));
+pub static PRUNING_TABLES: LazyLock<KociembaPruningTables> =
+    LazyLock::new(|| KociembaPruningTables::new(&MOVE_TABLES));
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct KociembaPruningTables {
     // Phase 1
-    pub corner_orientation_ud_slice_pt:  PruningTable<{2187 * 495}>,
-    pub edge_orientation_ud_slice_pt:    PruningTable<{2048 * 495}>,
+    pub corner_orientation_ud_slice_pt: PruningTable<{ CORNER_ORIENTATIONS * UD_SLICE_POSITIONS }>,
+    pub edge_orientation_ud_slice_pt: PruningTable<{ EDGE_ORIENTATIONS * UD_SLICE_POSITIONS }>,
     // Phase 2
-    pub corner_permutation_ud_slice_pt:  PruningTable<{40320 * 24}>,
-    pub corner_permutation_pt:  PruningTable<40320>,
-    pub p2_edge_permutation_ud_slice_pt: PruningTable<{40320 * 24}>,
+    pub corner_permutation_ud_slice_pt:
+        PruningTable<{ CORNER_PERMUTATIONS * P2_UD_SLICE_PERMUTATIONS }>,
+    pub corner_permutation_pt: PruningTable<CORNER_PERMUTATIONS>,
+    pub p2_edge_permutation_ud_slice_pt:
+        PruningTable<{ P2_EDGE_PERMUTATIONS * P2_UD_SLICE_PERMUTATIONS }>,
 }
 
-pub fn combine_coords(c1: usize, c2: usize, s1: usize) -> usize{
-    return c2 * s1 + c1;
+pub fn combine_coords(c1: usize, c2: usize, s1: usize) -> usize {
+    c2 * s1 + c1
 }
 
 pub fn uncombine_coords(coord: usize, s1: usize) -> (usize, usize) {
-    return (coord % s1, coord / s1);
+    (coord % s1, coord / s1)
 }
 
 impl KociembaPruningTables {
     pub fn new(move_tables: &KociembaMoveTables) -> Self {
-        let corner_orientation_ud_slice_pt: PruningTable<{2187 * 495}> = PruningTable::generate(
+        let corner_orientation_ud_slice_pt: PruningTable<
+            { CORNER_ORIENTATIONS * UD_SLICE_POSITIONS },
+        > = PruningTable::generate(
             |index: usize, mindex: usize| -> usize {
-                let (c1, c2) = uncombine_coords(index, 495);
+                let (c1, c2) = uncombine_coords(index, UD_SLICE_POSITIONS);
                 let corner_coord = move_tables.corner_orientation_mt.get(c2, mindex as u8);
                 let ud_coord = move_tables.ud_slice_mt.get(c1, mindex as u8);
-                return combine_coords(ud_coord, corner_coord, 495);
+                combine_coords(ud_coord, corner_coord, UD_SLICE_POSITIONS)
             },
             &P1_MOVES,
         );
-        let edge_orientation_ud_slice_pt: PruningTable<{2048 * 495}> = PruningTable::generate(
+        let edge_orientation_ud_slice_pt: PruningTable<{ EDGE_ORIENTATIONS * UD_SLICE_POSITIONS }> =
+            PruningTable::generate(
+                |index: usize, mindex: usize| -> usize {
+                    let (c1, c2) = uncombine_coords(index, UD_SLICE_POSITIONS);
+                    let edge_coord = move_tables.edge_orientation_mt.get(c2, mindex as u8);
+                    let ud_coord = move_tables.ud_slice_mt.get(c1, mindex as u8);
+                    combine_coords(ud_coord, edge_coord, UD_SLICE_POSITIONS)
+                },
+                &P1_MOVES,
+            );
+        let corner_permutation_ud_slice_pt: PruningTable<
+            { CORNER_PERMUTATIONS * P2_UD_SLICE_PERMUTATIONS },
+        > = PruningTable::generate(
             |index: usize, mindex: usize| -> usize {
-                let (c1, c2) = uncombine_coords(index, 495);
-                let edge_coord = move_tables.edge_orientation_mt.get(c2, mindex as u8);
-                let ud_coord = move_tables.ud_slice_mt.get(c1, mindex as u8);
-                return combine_coords(ud_coord, edge_coord, 495);
-            },
-            &P1_MOVES,
-        );
-        let corner_permutation_ud_slice_pt: PruningTable<{40320 * 24}> = PruningTable::generate(
-            |index: usize, mindex: usize| -> usize {
-                let (c1, c2) = uncombine_coords(index, 24);
+                let (c1, c2) = uncombine_coords(index, P2_UD_SLICE_PERMUTATIONS);
                 let corner_coord = move_tables.corner_permutation_mt.get(c2, mindex as u8);
                 let ud_coord = move_tables.p2_ud_slice_mt.get(c1, mindex as u8);
-                return combine_coords(ud_coord, corner_coord, 24);
+                combine_coords(ud_coord, corner_coord, P2_UD_SLICE_PERMUTATIONS)
             },
             &P2_MOVES,
         );
-        let corner_permutation_pt: PruningTable<40320> = PruningTable::generate(
+        let corner_permutation_pt: PruningTable<CORNER_PERMUTATIONS> = PruningTable::generate(
             |index: usize, mindex: usize| -> usize {
-                return move_tables.corner_permutation_mt.get(index, mindex as u8);
+                move_tables.corner_permutation_mt.get(index, mindex as u8)
             },
             &P2_MOVES,
         );
-        let p2_edge_permutation_ud_slice_pt: PruningTable<{40320 * 24}> = PruningTable::generate(
+        let p2_edge_permutation_ud_slice_pt: PruningTable<
+            { P2_EDGE_PERMUTATIONS * P2_UD_SLICE_PERMUTATIONS },
+        > = PruningTable::generate(
             |index: usize, mindex: usize| -> usize {
-                let (c1, c2) = uncombine_coords(index, 24);
+                let (c1, c2) = uncombine_coords(index, P2_UD_SLICE_PERMUTATIONS);
                 let edge_coord = move_tables.p2_edge_permutation_mt.get(c2, mindex as u8);
                 let ud_coord = move_tables.p2_ud_slice_mt.get(c1, mindex as u8);
-                return combine_coords(ud_coord, edge_coord, 24);
+                combine_coords(ud_coord, edge_coord, P2_UD_SLICE_PERMUTATIONS)
             },
             &P2_MOVES,
         );
-        return KociembaPruningTables {
+        KociembaPruningTables {
             corner_orientation_ud_slice_pt,
             edge_orientation_ud_slice_pt,
             corner_permutation_ud_slice_pt,
             corner_permutation_pt,
             p2_edge_permutation_ud_slice_pt,
-        };
+        }
     }
 }
 
-
 #[derive(Debug, Clone, PartialEq)]
-pub struct PruningTable<const S: usize>{
+pub struct PruningTable<const S: usize> {
     depth: Vec<u8>,
 }
 
@@ -92,7 +101,7 @@ impl<const S: usize> PruningTable<S> {
     }
 
     pub fn get(&self, index: usize) -> u8 {
-        return self.depth[index];
+        self.depth[index]
     }
 
     pub fn set(&mut self, index: usize, value: u8) {
@@ -117,7 +126,9 @@ impl<const S: usize> PruningTable<S> {
             for i in 0..S {
                 if backward {
                     if table.get(i) == EMPTY
-                        && moves.iter().any(|&m| table.get(make_move(i, m as usize)) == depth)
+                        && moves
+                            .iter()
+                            .any(|&m| table.get(make_move(i, m as usize)) == depth)
                     {
                         table.set(i, depth + 1);
                         filled += 1;
@@ -164,7 +175,11 @@ mod tests {
         dist
     }
 
-    fn assert_exact<const S: usize>(table: &PruningTable<S>, moves: &[u8], make_move: impl Fn(usize, usize) -> usize) {
+    fn assert_exact<const S: usize>(
+        table: &PruningTable<S>,
+        moves: &[u8],
+        make_move: impl Fn(usize, usize) -> usize,
+    ) {
         let exact = bfs(S, moves, make_move);
         let wrong = (0..S).filter(|&i| table.get(i) != exact[i]).count();
         assert_eq!(wrong, 0, "{wrong} entries differ from the exact distance");
@@ -177,21 +192,39 @@ mod tests {
         let mt = &*MOVE_TABLES;
         let pt = &*PRUNING_TABLES;
         assert_exact(&pt.corner_orientation_ud_slice_pt, &P1_MOVES, |i, m| {
-            let (u, c) = uncombine_coords(i, 495);
-            combine_coords(mt.ud_slice_mt.get(u, m as u8), mt.corner_orientation_mt.get(c, m as u8), 495)
+            let (u, c) = uncombine_coords(i, UD_SLICE_POSITIONS);
+            combine_coords(
+                mt.ud_slice_mt.get(u, m as u8),
+                mt.corner_orientation_mt.get(c, m as u8),
+                UD_SLICE_POSITIONS,
+            )
         });
         assert_exact(&pt.edge_orientation_ud_slice_pt, &P1_MOVES, |i, m| {
-            let (u, e) = uncombine_coords(i, 495);
-            combine_coords(mt.ud_slice_mt.get(u, m as u8), mt.edge_orientation_mt.get(e, m as u8), 495)
+            let (u, e) = uncombine_coords(i, UD_SLICE_POSITIONS);
+            combine_coords(
+                mt.ud_slice_mt.get(u, m as u8),
+                mt.edge_orientation_mt.get(e, m as u8),
+                UD_SLICE_POSITIONS,
+            )
         });
         assert_exact(&pt.corner_permutation_ud_slice_pt, &P2_MOVES, |i, m| {
-            let (u, c) = uncombine_coords(i, 24);
-            combine_coords(mt.p2_ud_slice_mt.get(u, m as u8), mt.corner_permutation_mt.get(c, m as u8), 24)
+            let (u, c) = uncombine_coords(i, P2_UD_SLICE_PERMUTATIONS);
+            combine_coords(
+                mt.p2_ud_slice_mt.get(u, m as u8),
+                mt.corner_permutation_mt.get(c, m as u8),
+                P2_UD_SLICE_PERMUTATIONS,
+            )
         });
-        assert_exact(&pt.corner_permutation_pt, &P2_MOVES, |i, m| mt.corner_permutation_mt.get(i, m as u8));
+        assert_exact(&pt.corner_permutation_pt, &P2_MOVES, |i, m| {
+            mt.corner_permutation_mt.get(i, m as u8)
+        });
         assert_exact(&pt.p2_edge_permutation_ud_slice_pt, &P2_MOVES, |i, m| {
-            let (u, e) = uncombine_coords(i, 24);
-            combine_coords(mt.p2_ud_slice_mt.get(u, m as u8), mt.p2_edge_permutation_mt.get(e, m as u8), 24)
+            let (u, e) = uncombine_coords(i, P2_UD_SLICE_PERMUTATIONS);
+            combine_coords(
+                mt.p2_ud_slice_mt.get(u, m as u8),
+                mt.p2_edge_permutation_mt.get(e, m as u8),
+                P2_UD_SLICE_PERMUTATIONS,
+            )
         });
     }
 }

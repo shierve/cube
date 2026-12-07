@@ -2,9 +2,15 @@
 name = "cube"
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.82"
+description = "Rubik's cube model with a fast Kociemba two-phase solver and random-state scrambler"
+readme = "README.md"
+keywords = ["rubiks-cube", "kociemba", "solver", "puzzle"]
+categories = ["algorithms", "games"]
 
 [dependencies]
 rand = "0.8"
-# The solver tests build large lookup tables, which is very slow without optimizations.
+
+# The solver builds large lookup tables, which is very slow without optimizations.
 [profile.test]
 opt-level = 3

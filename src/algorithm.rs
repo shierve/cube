@@ -1,11 +1,26 @@
-
+use std::fmt;
+use std::str::FromStr;
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum MoveBase {
-    U, R, F, D, L, B, // Face moves
-    M, E, S, // Slice moves
-    Uw, Rw, Fw, Dw, Lw, Bw, // Wide moves
-    X, Y, Z, // Cube rotations
+    U,
+    R,
+    F,
+    D,
+    L,
+    B, // Face moves
+    M,
+    E,
+    S, // Slice moves
+    Uw,
+    Rw,
+    Fw,
+    Dw,
+    Lw,
+    Bw, // Wide moves
+    X,
+    Y,
+    Z, // Cube rotations
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
@@ -36,8 +51,28 @@ impl Move {
         Move { base, suffix }
     }
 
-    pub fn to_string(&self) -> String {
-        let base_str = match self.base {
+    /// Parses a move in standard notation, such as `R`, `U'`, `F2`, `Rw` or `x`.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `s` is not a valid move. Use [`str::parse`] to handle errors.
+    pub fn from_string(s: &str) -> Move {
+        s.parse().unwrap_or_else(|e| panic!("{e}"))
+    }
+
+    pub fn reverse(&self) -> Move {
+        let suffix = match self.suffix {
+            MoveSuffix::None => MoveSuffix::Prime,
+            MoveSuffix::Prime => MoveSuffix::None,
+            MoveSuffix::Double => MoveSuffix::Double,
+        };
+        Move::new(self.base, suffix)
+    }
+}
+
+impl fmt::Display for Move {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let base = match self.base {
             MoveBase::U => "U",
             MoveBase::D => "D",
             MoveBase::F => "F",
@@ -57,63 +92,69 @@ impl Move {
             MoveBase::Y => "y",
             MoveBase::Z => "z",
         };
-        let suffix_str = match self.suffix {
+        let suffix = match self.suffix {
             MoveSuffix::None => "",
             MoveSuffix::Prime => "'",
             MoveSuffix::Double => "2",
         };
-        return format!("{}{}", base_str, suffix_str);
-    }
-
-    pub fn from_string(s: &str) -> Move {
-        let base = match s.chars().nth(0) {
-            Some('U') => if s.chars().nth(1) == Some('w') { MoveBase::Uw } else { MoveBase::U },
-            Some('D') => if s.chars().nth(1) == Some('w') { MoveBase::Dw } else { MoveBase::D },
-            Some('F') => if s.chars().nth(1) == Some('w') { MoveBase::Fw } else { MoveBase::F },
-            Some('B') => if s.chars().nth(1) == Some('w') { MoveBase::Bw } else { MoveBase::B },
-            Some('R') => if s.chars().nth(1) == Some('w') { MoveBase::Rw } else { MoveBase::R },
-            Some('L') => if s.chars().nth(1) == Some('w') { MoveBase::Lw } else { MoveBase::L },
-            Some('M') => MoveBase::M,
-            Some('E') => MoveBase::E,
-            Some('S') => MoveBase::S,
-            Some('u') => MoveBase::Uw,
-            Some('d') => MoveBase::Dw,
-            Some('f') => MoveBase::Fw,
-            Some('b') => MoveBase::Bw,
-            Some('r') => MoveBase::Rw,
-            Some('l') => MoveBase::Lw,
-            Some('X') => MoveBase::X,
-            Some('Y') => MoveBase::Y,
-            Some('Z') => MoveBase::Z,
-            Some('x') => MoveBase::X,
-            Some('y') => MoveBase::Y,
-            Some('z') => MoveBase::Z,
-            _ => panic!("Invalid move string"),
-        };
-        let suffix = match s.chars().nth(s.len() - 1) {
-            Some('\'') => {
-                if s.chars().nth(s.len() - 2) == Some('2') {
-                    MoveSuffix::Double
-                } else {
-                    MoveSuffix::Prime
-                }
-            },
-            Some('2') => MoveSuffix::Double,
-            _ => MoveSuffix::None,
-        };
-        return Move::new(base, suffix);
-    }
-
-    pub fn reverse(&self) -> Move {
-        let suffix = match self.suffix {
-            MoveSuffix::None => MoveSuffix::Prime,
-            MoveSuffix::Prime => MoveSuffix::None,
-            MoveSuffix::Double => MoveSuffix::Double,
-        };
-        return Move::new(self.base, suffix);
+        write!(f, "{base}{suffix}")
     }
 }
 
+/// Error returned when parsing a move or an algorithm fails.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParseMoveError(String);
+
+impl fmt::Display for ParseMoveError {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "invalid move: {:?}", self.0)
+    }
+}
+
+impl std::error::Error for ParseMoveError {}
+
+impl FromStr for Move {
+    type Err = ParseMoveError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        let error = || ParseMoveError(s.to_string());
+        let mut chars = s.chars();
+        let first = chars.next().ok_or_else(error)?;
+        let mut rest = chars.as_str();
+        let wide = rest.starts_with('w');
+        if wide {
+            rest = &rest[1..];
+        }
+        let base = match (first, wide) {
+            ('U', false) => MoveBase::U,
+            ('D', false) => MoveBase::D,
+            ('F', false) => MoveBase::F,
+            ('B', false) => MoveBase::B,
+            ('R', false) => MoveBase::R,
+            ('L', false) => MoveBase::L,
+            ('U', true) | ('u', false) => MoveBase::Uw,
+            ('D', true) | ('d', false) => MoveBase::Dw,
+            ('F', true) | ('f', false) => MoveBase::Fw,
+            ('B', true) | ('b', false) => MoveBase::Bw,
+            ('R', true) | ('r', false) => MoveBase::Rw,
+            ('L', true) | ('l', false) => MoveBase::Lw,
+            ('M', false) => MoveBase::M,
+            ('E', false) => MoveBase::E,
+            ('S', false) => MoveBase::S,
+            ('x' | 'X', false) => MoveBase::X,
+            ('y' | 'Y', false) => MoveBase::Y,
+            ('z' | 'Z', false) => MoveBase::Z,
+            _ => return Err(error()),
+        };
+        let suffix = match rest {
+            "" => MoveSuffix::None,
+            "'" => MoveSuffix::Prime,
+            "2" | "2'" => MoveSuffix::Double,
+            _ => return Err(error()),
+        };
+        Ok(Move::new(base, suffix))
+    }
+}
 
 // ----- ALGORITHM ----- //
 
@@ -124,36 +165,20 @@ pub struct Algorithm {
 
 impl Algorithm {
     pub fn new() -> Self {
-        Algorithm {
-            moves: Vec::new(),
-        }
+        Algorithm { moves: Vec::new() }
     }
 
     pub fn add_move(&mut self, m: Move) {
         self.moves.push(m);
     }
 
+    /// Parses moves separated by whitespace. Parentheses are ignored.
+    ///
+    /// # Panics
+    ///
+    /// Panics if a move is not valid. Use [`str::parse`] to handle errors.
     pub fn from_string(s: &str) -> Algorithm {
-        // remove all parentheses from string
-        let ss = s.trim().replace("(", "").replace(")", "");
-        let mut moves = Vec::new();
-        // split string by spaces
-        for m in ss.split_whitespace() {
-            moves.push(Move::from_string(m));
-        }
-        return Algorithm { moves };
-    }
-
-    pub fn to_string(&self) -> String {
-        let mut s = String::new();
-        for m in &self.moves {
-            s.push_str(&m.to_string());
-            s.push(' ');
-        }
-        if s.len() > 0 {
-            s.pop();
-        }
-        return s;
+        s.parse().unwrap_or_else(|e| panic!("{e}"))
     }
 
     pub fn reverse(&self) -> Algorithm {
@@ -161,18 +186,48 @@ impl Algorithm {
         for m in self.moves.iter().rev() {
             moves.push(m.reverse());
         }
-        return Algorithm { moves };
+        Algorithm { moves }
     }
 
     pub fn concat(&self, other: &Algorithm) -> Algorithm {
         let mut moves = self.moves.clone();
         moves.extend(other.moves.clone());
-        return Algorithm { moves };
+        Algorithm { moves }
     }
-
 }
 
-#[cfg(test)] // This module is only included when running tests
+impl Default for Algorithm {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl fmt::Display for Algorithm {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        for (i, m) in self.moves.iter().enumerate() {
+            if i > 0 {
+                f.write_str(" ")?;
+            }
+            write!(f, "{m}")?;
+        }
+        Ok(())
+    }
+}
+
+impl FromStr for Algorithm {
+    type Err = ParseMoveError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        let moves = s
+            .replace(['(', ')'], " ")
+            .split_whitespace()
+            .map(str::parse)
+            .collect::<Result<_, _>>()?;
+        Ok(Algorithm { moves })
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*; // Bring the Cube and related types into scope for testing
 
@@ -232,7 +287,10 @@ mod tests {
     #[test]
     fn test_to_string() {
         let alg = Algorithm::from_string("x R L U F' B2 D2 y2 z' S M2 E' Fw Bw' r2' l'");
-        assert_eq!(alg.to_string(), "x R L U F' B2 D2 y2 z' S M2 E' Fw Bw' Rw2 Lw'");
+        assert_eq!(
+            alg.to_string(),
+            "x R L U F' B2 D2 y2 z' S M2 E' Fw Bw' Rw2 Lw'"
+        );
         let alg = Algorithm::from_string("R2' (M Rw2' r2') u2 R' Uw' (Dw' f2')");
         assert_eq!(alg.to_string(), "R2 M Rw2 Rw2 Uw2 R' Uw' Dw' Fw2");
     }
@@ -241,6 +299,9 @@ mod tests {
     fn test_reverse() {
         let alg = Algorithm::from_string("x R L U F' B2 D2 y2 z' S M2 E' Fw Bw' r2' l'");
         let alg_rev = alg.reverse();
-        assert_eq!(alg_rev.to_string(), "Lw Rw2 Bw Fw' E M2 S' z y2 D2 B2 F U' L' R' x'");
+        assert_eq!(
+            alg_rev.to_string(),
+            "Lw Rw2 Bw Fw' E M2 S' z y2 D2 B2 F U' L' R' x'"
+        );
     }
 }

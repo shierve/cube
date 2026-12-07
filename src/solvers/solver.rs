@@ -1,4 +1,5 @@
-use crate::utils::*;
+use std::fmt;
+
 use crate::algorithm::*;
 use crate::cube::*;
 
@@ -6,7 +7,7 @@ use crate::cube::*;
 pub struct Solution {
     pub solution: Algorithm,
     pub algorithms: Vec<Algorithm>, // Solution split in phases
-    pub notes: Vec<String>, // Notes for each phase
+    pub notes: Vec<String>,         // Notes for each phase
 }
 
 impl Solution {
@@ -33,18 +34,22 @@ impl Solution {
         self.algorithms.push(algorithm.clone());
         self.solution = self.solution.concat(algorithm);
     }
+}
 
-    pub fn to_string(&self) -> String {
-        let mut s = String::new();
-        s.push_str(&format!("Solution: {}\n", self.solution.to_string()));
-        for (i, a) in self.algorithms.iter().enumerate() {
-            s.push_str(&format!("{}\n", self.notes[i]));
-            s.push_str(&a.to_string());
-            s.push_str("\n");
-        }
-        return s;
+impl Default for Solution {
+    fn default() -> Self {
+        Self::new()
     }
+}
 
+impl fmt::Display for Solution {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        writeln!(f, "Solution: {}", self.solution)?;
+        for (note, alg) in self.notes.iter().zip(&self.algorithms) {
+            writeln!(f, "{note}: {alg}")?;
+        }
+        Ok(())
+    }
 }
 
 pub trait Solver {
@@ -53,5 +58,10 @@ pub trait Solver {
     /// - `length`: the search stops as soon as a solution of at most this length is found.
     /// - `max_time_ms`: maximum time to search for a solution. If it runs out, the best
     ///   solution found so far is returned, which may be longer than `length`.
-    fn solve(&self, cube: &Cube, length: Option<usize>, max_time_ms: Option<usize>) -> Option<Solution>;
+    fn solve(
+        &self,
+        cube: &Cube,
+        length: Option<usize>,
+        max_time_ms: Option<usize>,
+    ) -> Option<Solution>;
 }

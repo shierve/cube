@@ -1,12 +1,12 @@
 use crate::cube::*;
 use crate::utils::*;
 
-pub struct EdgePermutation{
+pub struct EdgePermutation {
     edges: [u8; 12],
     orientations: [u8; 12], // 0 -> oriented, 1 -> not oriented
 }
 
-pub struct CornerPermutation{
+pub struct CornerPermutation {
     corners: [u8; 8],
     orientations: [u8; 8],
 }
@@ -22,34 +22,18 @@ pub fn get_cube_permutations(cube: &Cube) -> (EdgePermutation, CornerPermutation
     }
     for i in 0..8 {
         corners[i] = cube.corners[i].id.index() as u8;
-        corner_orientations[i] = cube.corners[i].orientation as u8;
+        corner_orientations[i] = cube.corners[i].orientation;
     }
-    return (EdgePermutation { edges, orientations: edge_orientations }, CornerPermutation { corners, orientations: corner_orientations });
-}
-
-// TODO: declare move permutations, and apply algorithm by multiplying permutations before phase 2 search
-fn edge_perm_mult(a: &EdgePermutation, b: &EdgePermutation) -> EdgePermutation {
-    let mut result = EdgePermutation {
-        edges: [0; 12],
-        orientations: [0; 12],
-    };
-    for i in 0..12 {
-        result.edges[i] = a.edges[b.edges[i] as usize];
-        result.orientations[i] = a.orientations[b.edges[i] as usize] ^ b.orientations[i];
-    }
-    return result;
-}
-
-fn corner_perm_mult(a: &CornerPermutation, b: &CornerPermutation) -> CornerPermutation {
-    let mut result = CornerPermutation {
-        corners: [0; 8],
-        orientations: [0; 8],
-    };
-    for i in 0..8 {
-        result.corners[i] = a.corners[b.corners[i] as usize];
-        result.orientations[i] = (a.orientations[b.corners[i] as usize] + b.orientations[i]) % 3;
-    }
-    return result;
+    (
+        EdgePermutation {
+            edges,
+            orientations: edge_orientations,
+        },
+        CornerPermutation {
+            corners,
+            orientations: corner_orientations,
+        },
+    )
 }
 
 impl CornerPermutation {
@@ -60,7 +44,7 @@ impl CornerPermutation {
             let orientation = self.orientations[i];
             coord = 3 * coord + orientation as usize;
         }
-        return coord;
+        coord
     }
 
     // Range: 0..40320
@@ -75,9 +59,9 @@ impl CornerPermutation {
                 }
             }
             // Multiply the count by the factorial of the position
-            x = x + (s * fact(i));
+            x += s * fact(i);
         }
-        return x;
+        x
     }
 }
 
@@ -89,7 +73,7 @@ impl EdgePermutation {
             let orientation = self.orientations[i];
             coord = 2 * coord + orientation as usize;
         }
-        return coord;
+        coord
     }
 
     // Range: 0..495
@@ -118,7 +102,7 @@ impl EdgePermutation {
             }
             n -= 1;
         }
-        return s;
+        s
     }
 
     // Range: 0..40320
@@ -134,9 +118,9 @@ impl EdgePermutation {
                 }
             }
             // Multiply the count by the factorial of the position
-            x = x + (s * fact(i));
+            x += s * fact(i);
         }
-        return x;
+        x
     }
 
     // Range: 0..24
@@ -152,15 +136,15 @@ impl EdgePermutation {
                 }
             }
             // Multiply the count by the factorial of the position
-            x = x + (s * fact(i - 8));
+            x += s * fact(i - 8);
         }
-        return x;
+        x
     }
 }
 
 // Reverse coordinate functions (Modifies a cube to match the given coordinate)
 
-pub fn  corner_orientation_coord_rev(cube: &mut Cube, coord: usize) {
+pub fn corner_orientation_coord_rev(cube: &mut Cube, coord: usize) {
     let mut c = coord;
     let mut orientations = [0; 8];
     let mut sum = 0;
@@ -169,7 +153,7 @@ pub fn  corner_orientation_coord_rev(cube: &mut Cube, coord: usize) {
         c /= 3;
         sum += orientations[i];
     }
-    orientations[7] = (3 - (sum % 3)) % 3 as u8;
+    orientations[7] = (3 - (sum % 3)) % 3_u8;
     for i in 0..8 {
         cube.corners[i].orientation = orientations[i];
     }
@@ -181,7 +165,7 @@ pub fn edge_orientation_coord_rev(cube: &mut Cube, coord: usize) {
     let mut sum = 0;
     for i in (0..11).rev() {
         orientations[i] = (c % 2) as u8;
-        c = c >> 1;
+        c >>= 1;
         sum += orientations[i];
     }
     orientations[11] = if sum % 2 == 0 { 0 } else { 1 };
@@ -213,7 +197,7 @@ pub fn ud_slice_coord_rev(cube: &mut Cube, coord: usize) {
     let mut swaps = 0;
     // 1. find edge that is occupied and should not be
     for i in 0..12 {
-        if !occupied[i] && (cube.edges[i].id as  u8) >= (Edge::FR as u8) {
+        if !occupied[i] && (cube.edges[i].id as u8) >= (Edge::FR as u8) {
             // 2. find edge that should be occupied and is not
             for j in 0..12 {
                 if occupied[j] && (cube.edges[j].id as u8) < (Edge::FR as u8) {
@@ -231,7 +215,7 @@ pub fn ud_slice_coord_rev(cube: &mut Cube, coord: usize) {
         // Swap two non occ edges to generate a solvable cube
         for i in 0..12 {
             if !occupied[i] {
-                for j in i+1..12 {
+                for j in i + 1..12 {
                     if !occupied[j] {
                         let temp = cube.edges[i].id;
                         cube.edges[i].id = cube.edges[j].id;
@@ -376,5 +360,4 @@ mod tests {
             assert_eq!(edge_perm.p2_ud_slice_coordinate(), coord);
         }
     }
-
 }
